@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML Preprocessing Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly, precise lab bench for robotics engineering students.
+   IDEA: a factory conveyor line: messy data parts ride in, tidy model-ready parts ride out.
+   PICTURE: the five-station conveyor (Clean, Split, Impute, Encode, Scale) with parts moving through.
+   COLOUR and TYPE: deep teal machine paint, white floor, safety-orange accent; Space Grotesk + Inter.
+   LAYOUT: side rail of modules on wide screens, a scrolling tab strip on tablets/phones; one module at a time. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e4eef0);--mut:light-dark(#56636b,#97aaaf);
+--teal:light-dark(#0b5d63,#4cc3c9);--tealbg:light-dark(#e3f1f1,#11292c);--deep:light-dark(#0b5d63,#0a3438);
+--acc:light-dark(#d9480f,#ff8a3d);--accbg:light-dark(#fff0e6,#35210f);
+--bad:light-dark(#c2255c,#ff7aa2);--badbg:light-dark(#fde8ef,#3b1424);
+--ok:light-dark(#2b8a3e,#69db7c);--okbg:light-dark(#e7f6ea,#12301b);
+--line:light-dark(#d3dee0,#26393d);--card:light-dark(#f3f8f8,#121f23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(28px,4.4vw,46px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:20px;margin-top:1.4em}
+p{margin:.5em 0 1em;max-width:70ch}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0}
+pre code{overflow-wrap:normal;white-space:pre}
+
+/* header */
+.top{background:var(--deep);color:#fff;padding:22px max(4vw,16px) 0}
+.top .meta{font-size:14px;opacity:.85;margin:0 0 4px}
+.top h1{color:#fff;margin:0}
+.prog{display:flex;align-items:center;gap:10px;font-size:14px;padding:12px 0 16px}
+.prog .bar{flex:1;max-width:320px;height:8px;border-radius:8px;background:rgba(255,255,255,.2);overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:#ff8a3d;transition:width .4s}
+
+/* shell */
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1400px;margin:0 auto}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:18px 10px 30px 14px;border-right:1px solid var(--line)}
+nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:10px;text-decoration:none;font-size:15px;color:var(--mut)}
+nav a .n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;border:1.5px solid var(--line)}
+nav a.seen .n{background:var(--tealbg);border-color:var(--teal);color:var(--teal)}
+nav a.on{background:var(--tealbg);color:var(--ink);font-weight:600}
+nav a.on .n{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+nav .grp{font-size:13px;color:var(--mut);margin:14px 10px 4px}
+main{padding:clamp(20px,3.5vw,48px) clamp(16px,4vw,56px) 60px}
+section{display:none;max-width:1080px}section.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.lead{font-size:18px;color:var(--mut)}
+.slide{font-size:13px;color:var(--mut);margin:0 0 6px}
+
+@media(max-width:900px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ nav{position:sticky;top:0;z-index:5;max-height:none;display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line);background:var(--bg);scrollbar-width:none}
+ nav a{flex:none;white-space:nowrap}nav .grp{display:none}
+}
+
+/* building blocks */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.two{display:grid;gap:22px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h3{margin-top:0}
+.note{border-radius:12px;padding:12px 16px;margin:14px 0;background:var(--tealbg)}
+.note.warn{background:var(--accbg)}.note.bad{background:var(--badbg)}.note.good{background:var(--okbg)}
+.note b.h{display:block;margin-bottom:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--teal);background:var(--teal);color:var(--bg);font-weight:600;cursor:pointer;touch-action:manipulation}
+.btn.ghost{background:transparent;color:var(--teal)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--teal);border-radius:10px;overflow:hidden}
+.seg button{min-height:42px;padding:6px 14px;border:0;background:transparent;color:var(--teal);font-weight:600;cursor:pointer;touch-action:manipulation}
+.seg button+button{border-left:1.5px solid var(--teal)}
+.seg button.on{background:var(--teal);color:var(--bg)}
+label.ctl{display:grid;gap:2px;font-size:14px;color:var(--mut);min-width:180px;flex:1}
+label.ctl b{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl{border:1px solid var(--line);border-radius:12px;overflow-x:auto;background:var(--bg)}
+td.hl,th.hl{background:var(--accbg)}
+td.chg{background:var(--okbg);font-weight:600}
+td.nan{color:var(--bad);font-style:italic}
+td.bad{background:var(--badbg)}
+tr.dup td{text-decoration:line-through;color:var(--mut)}
+tr.test td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.tag{display:inline-block;padding:1px 8px;border-radius:20px;font-size:12px;font-weight:600;background:var(--tealbg);color:var(--teal)}
+.tag.t{background:var(--accbg);color:var(--acc)}
+
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.s{min-height:120px}
+svg text{fill:var(--mut);font:12px Inter,sans-serif}
+.formula{font:600 18px/1.4 "Space Grotesk",sans-serif;padding:10px 0}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:10px;margin:12px 0}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.kpi small{display:block;color:var(--mut);font-size:13px}
+.kpi b{font:700 clamp(22px,3vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.meter{height:26px;border-radius:8px;background:var(--line);display:flex;overflow:hidden;font-size:12px;font-weight:600;color:#fff}
+.meter i{display:flex;align-items:center;padding-left:8px;white-space:nowrap;overflow:hidden;font-style:normal;transition:width .3s}
+
+/* conveyor picture */
+.line{position:relative;padding:8px 0 0;margin:6px 0 4px}
+.stations{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.4vw,14px);position:relative;z-index:1}
+.st{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;background:var(--card);color:var(--ink);border-radius:14px;padding:clamp(8px,1.4vw,14px);border:2px solid var(--line);text-align:left;cursor:pointer;min-height:44px;transition:transform .2s,border-color .2s}
+.st .no{display:grid;place-items:center;width:clamp(28px,3.4vw,40px);height:clamp(28px,3.4vw,40px);border-radius:50%;background:var(--teal);color:var(--bg);font:700 clamp(15px,1.8vw,20px) "Space Grotesk",sans-serif}
+.st b{display:block;font:700 clamp(14px,1.8vw,20px)/1.2 "Space Grotesk",sans-serif;margin-top:6px}
+.st small{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+.st.on{border-color:var(--acc);transform:translateY(-4px)}
+.st.on .no{background:var(--acc)}
+.belt{position:relative;height:46px;margin-top:10px;border-radius:12px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 18px,rgba(0,0,0,.18) 18px 36px),#123a3e;animation:belt 1.2s linear infinite;overflow:hidden}
+@keyframes belt{to{background-position:36px 0}}
+.pk{position:absolute;top:9px;left:-40px;width:28px;height:28px;border-radius:5px;animation:ride 7s linear infinite}
+@keyframes ride{0%{left:-40px;background:#ff8a3d;transform:rotate(25deg);border-radius:40% 10% 50% 20%}
+ 45%{background:#ffb37a;transform:rotate(8deg)}
+ 100%{left:calc(100% + 10px);background:#4cc3c9;transform:rotate(0);border-radius:5px}}
+.top .line{padding-bottom:20px}
+.top .st{background:rgba(255,255,255,.96);color:#14161a}.top .st small{color:#56636b}
+.top .st .no{background:#0b5d63;color:#fff}
+@media(max-width:600px){.st small{display:none}.st{align-items:center;text-align:center}}
+@media(prefers-reduced-motion:reduce){.belt,.pk,section.on{animation:none}.pk{display:none}}
+
+/* games */
+.pool{display:flex;flex-wrap:wrap;gap:8px;min-height:50px;margin:10px 0}
+.chip{min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);text-align:left;cursor:pointer;font-size:15px;touch-action:manipulation;max-width:100%}
+.chip.sel{border-color:var(--acc);background:var(--accbg);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.chip.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.buckets{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.bucket{border:2px dashed var(--teal);border-radius:14px;padding:12px;min-height:110px;cursor:pointer;background:var(--tealbg)}
+.bucket b{display:block;font-family:"Space Grotesk",sans-serif;font-size:17px}
+.bucket small{display:block;color:var(--mut);font-size:13px;margin-bottom:6px}
+.bucket .in{display:flex;flex-wrap:wrap;gap:6px}
+.bucket .in span{font-size:13px;padding:4px 10px;border-radius:10px;background:var(--okbg);color:var(--ok);font-weight:600}
+.fb{min-height:1.6em;font-weight:600}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+
+.steps{display:flex;flex-wrap:wrap;gap:8px}
+.steps button{flex:1 1 140px;min-height:64px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);text-align:left;padding:8px 12px;cursor:pointer}
+.steps button b{display:block;font-family:"Space Grotesk",sans-serif}
+.steps button.on{border-color:var(--teal);background:var(--tealbg)}
+.steps button.focus{border-color:var(--acc)}
+
+.q{margin:0 0 18px}
+.q .opts{display:grid;gap:8px;margin-top:8px}
+.q .opts button{min-height:46px;text-align:left;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer}
+.q .opts button.right{border-color:var(--ok);background:var(--okbg)}
+.q .opts button.wrong{border-color:var(--bad);background:var(--badbg)}
+.q .why{font-size:15px;color:var(--mut);margin-top:6px}
+
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:40px;padding-top:18px;border-top:1px solid var(--line)}
+.pager a{display:flex;flex-direction:column;min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);text-decoration:none;max-width:48%}
+.pager a small{color:var(--mut);font-size:13px}.pager a.nx{text-align:right;margin-left:auto}
+
+.mods{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-top:10px}
+.mods a{display:block;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);text-decoration:none;background:var(--bg)}
+.mods a b{font-family:"Space Grotesk",sans-serif;font-size:17px}
+.mods a small{display:block;color:var(--mut);font-size:14px}
+.mods a.seen{border-color:var(--teal)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}
+.flow .bx{flex:1 1 150px;border-radius:12px;padding:10px 14px;background:var(--card);border:1.5px solid var(--line)}
+.flow .bx small{display:block;color:var(--mut);font-size:13px}
+.flow .bx.eng{background:var(--teal);color:var(--bg);border-color:var(--teal)}.flow .bx.eng small{color:inherit;opacity:.85}
+.flow .bx.out{border-color:var(--acc);background:var(--accbg)}
+.flow .op{font:700 22px "Space Grotesk",sans-serif;color:var(--mut)}
+.dots{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;max-width:520px}
+.dots i{aspect-ratio:1;border-radius:3px;background:var(--line)}
+.dots i.p{background:var(--acc)}
+.cells{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;max-width:640px}
+.cells span{display:grid;place-items:center;min-height:48px;border-radius:10px;font-weight:600;font-variant-numeric:tabular-nums;border:2px solid var(--line);transition:all .3s}
+.cells span.tr{border-color:var(--teal)}.cells span.te{border-color:var(--acc);border-style:dashed}
+.cells span.use{background:var(--tealbg)}.cells span.leak{background:var(--badbg);color:var(--bad)}
+@media(max-width:600px){.cells{grid-template-columns:repeat(5,minmax(0,1fr))}table{font-size:13px}}
+
+/* code lab */
+.cell{border:1px solid var(--line);border-radius:14px;margin:16px 0;padding:14px 16px;background:var(--bg)}
+.ch{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ch b{font-family:"Space Grotesk",sans-serif;font-size:18px}
+.exn{font:600 13px ui-monospace,Menlo,monospace;color:var(--mut);min-width:38px}
+.nbref{margin-left:auto;font-size:12px;color:var(--mut)}
+.why{font-size:15px;margin:6px 0 8px;max-width:none}
+.prm{background:var(--accbg);border-radius:12px;padding:8px 12px;margin:8px 0}
+.prm select{width:100%}
+.cw{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:start}
+.run{width:44px;height:44px;border-radius:50%;border:0;background:var(--teal);color:var(--bg);font-size:16px;cursor:pointer;touch-action:manipulation}
+pre.code{background:#10272a;border:0;color:#e4eef0;font-size:13.5px}
+pre.code code{font-size:13.5px}
+pre.code .s{color:#ffb37a}pre.code .c{color:#8fb0b3;font-style:italic}pre.code .k{color:#7fd6dc;font-weight:600}pre.code .n{color:#ffd479}
+pre.code mark{background:#ff8a3d;color:#14161a;border-radius:4px;padding:0 3px;font-weight:700}
+.out{margin:10px 0 0 52px}
+.otag{font:600 12px ui-monospace,Menlo,monospace;color:var(--acc);margin-bottom:4px}
+pre.o{font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;margin:0 0 8px}
+pre.o.err{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+.look{font-size:15px;background:var(--tealbg);padding:8px 12px;border-radius:10px;margin:8px 0 0;max-width:none}.look.bad{background:var(--badbg)}
+.dfw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:6px 0 8px;background:var(--bg)}
+table.df{font:13px ui-monospace,Menlo,Consolas,monospace;width:auto}
+table.df th,table.df td{padding:4px 10px;border-bottom:1px solid var(--line)}
+table.df th{color:var(--ink);font-weight:700;font-size:12px}
+table.df td.r{text-align:right}table.df td.na{color:var(--bad)}
+.dfn{font-size:13px;color:var(--mut)}
+svg.plot{width:100%;max-width:760px;height:auto;display:block;margin:8px 0;background:#fff;border-radius:8px;border:1px solid var(--line)}
+svg.plot text{fill:#333;font:11px Inter,sans-serif}svg.plot .tt{font-weight:700;font-size:12px}
+svg.plot .ax,svg.plot .wk{stroke:#333;stroke-width:1}svg.plot .bx{fill:#e3f1f1;stroke:#0b5d63;stroke-width:1.5}svg.plot .md{stroke:#e8590c;stroke-width:2.5}svg.plot .fl{fill:none;stroke:#e8590c;stroke-width:1.2}
+.flash{animation:flash .9s ease}@keyframes flash{from{box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 45%,transparent);border-radius:10px}to{box-shadow:none}}
+.cltool{padding:4px 0}
+@media(max-width:600px){.out{margin-left:0}.cw{grid-template-columns:minmax(0,1fr)}.run{width:100%;border-radius:10px}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}}
+footer{font-size:13px;color:var(--mut);padding:20px max(4vw,16px);border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header class="top">
+ <p class="meta"><a href="../" style="color:inherit">← All topics</a> · 010243418 Artificial Intelligence · Production and Robotics Engineering, KMUTNB</p>
+ <h1>Topic 2 · Machine Learning &amp; Data Preprocessing</h1>
+ <div class="prog"><span id="progTxt">0 modules explored</span><span class="bar"><i id="progBar"></i></span></div>
+</header>
+
+<div class="shell">
+<nav id="nav" aria-label="Modules"></nav>
+<main>
+
+<!-- HOME -->
+<section id="home">
+ <p class="lead">An interactive companion to the Topic 2 lecture. Every module has something to tap, drag or slide. Work through them in order, or jump to any topic.</p>
+ <div class="line" aria-label="The preprocessing pipeline: clean, split, impute, encode, scale">
+  <div class="stations" id="homeLine"></div>
+  <div class="belt"><span class="pk"></span><span class="pk" style="animation-delay:-1.75s"></span><span class="pk" style="animation-delay:-3.5s"></span><span class="pk" style="animation-delay:-5.25s"></span></div>
+ </div>
+ <p style="margin-top:14px"><b>Garbage in, garbage out.</b> A model can only be as good as the data it learns from. Messy sensor logs go in on the left; clean, model-ready numbers come out on the right. Tap a station to jump to the hands-on Pipeline Lab.</p>
+ <h3>Modules</h3>
+ <div class="mods" id="mods"></div>
+</section>
+
+<!-- ML -->
+<section id="ml">
+ <p class="slide">Slides 3 to 7</p>
+ <h2>What is Machine Learning?</h2>
+ <p>Machine learning is about <b>extracting knowledge (rules) from data</b>. It sits where statistics, AI and computer science meet, and is also called predictive analytics or statistical learning.</p>
+ <div class="two">
+  <div class="card"><h3>Where does ML fit?</h3><p style="font-size:14px;color:var(--mut);margin-top:0">Tap a region.</p>
+   <svg id="venn" viewBox="0 0 420 300" style="width:100%;height:auto" role="img" aria-label="AI contains ML which contains DL; Data Science overlaps all"></svg></div>
+  <div class="card" id="vennInfo" aria-live="polite"></div>
+ </div>
+ <h3>Traditional programming vs. machine learning</h3>
+ <div class="seg" id="tradSeg"><button class="on" data-m="t">Traditional</button><button data-m="m">Machine learning</button></div>
+ <div class="flow" id="tradFlow"></div>
+ <p id="tradTxt"></p>
+ <h3>The vocabulary of a dataset</h3>
+ <div class="seg" id="vocSeg"><button data-v="sample">Sample</button><button data-v="feature">Feature</button><button data-v="label">Label</button><button data-v="model">Model</button><button data-v="predict">Prediction</button></div>
+ <div class="tbl" style="margin-top:12px"><table id="vocTbl"></table></div>
+ <div class="note" id="vocTxt">Tap a word above to see it in the table.</div>
+ <div class="card"><h3>ML components</h3>
+  <div class="grid"><div><b>Data</b><br><span style="color:var(--mut)">numbers, images, text, sound / signals</span></div>
+  <div><b>Features</b><br><span style="color:var(--mut)">variables extracted from data: joint temperature, payload, vibration…</span></div>
+  <div><b>Algorithm</b><br><span style="color:var(--mut)">a mathematical process that solves the problem: kNN, decision tree, ANN, SVM…</span></div></div></div>
+</section>
+
+<!-- TYPES -->
+<section id="types">
+ <p class="slide">Slides 8 to 12</p>
+ <h2>Types of Machine Learning</h2>
+ <div class="grid">
+  <div class="card"><h3>Supervised</h3>Learns from <b>labelled</b> examples.<br><b>Classification:</b> discrete class (spam / not spam). kNN, ANN, CNN.<br><b>Regression:</b> continuous value (price, temperature). Regression, ANN.</div>
+  <div class="card"><h3>Unsupervised</h3>No labels. Finds structure by itself.<br><b>Clustering:</b> k-means, Fuzzy C-means, DBSCAN.<br><b>Dimensionality reduction:</b> PCA, kernel PCA, t-SNE.</div>
+  <div class="card"><h3>Reinforcement</h3>An <b>agent</b> acts in an <b>environment</b>, sees a <b>state</b>, takes an <b>action</b>, and gets a <b>reward</b>. It learns by trial and error (navigation, planning, game play like Pong).</div>
+ </div>
+ <h3>Sorting challenge: robotics problems</h3>
+ <p>Which kind of learning fits each problem? Tap a card, then tap its box.</p>
+ <div id="typesGame"></div>
+ <div class="note">Data preprocessing sits underneath <b>all</b> of them: every method needs clean, well-scaled input.</div>
+</section>
+
+<!-- WORKFLOW -->
+<section id="workflow">
+ <p class="slide">Slide 13</p>
+ <h2>The ML workflow</h2>
+ <p>Running example: a factory wants to <b>predict which robot arm will break down in the next 24 hours</b>. Tap each step.</p>
+ <div class="steps" id="wfSteps"></div>
+ <div class="card" style="margin-top:12px" id="wfInfo" aria-live="polite"></div>
+ <div class="note warn"><b class="h">Garbage in, garbage out</b>Engineers often spend most of a project's time on step 3. A fancy model cannot fix broken sensor data.</div>
+</section>
+
+<!-- DATA TYPES -->
+<section id="data">
+ <p class="slide">Slide 14</p>
+ <h2>Types of data</h2>
+ <div class="grid">
+  <div class="card"><h3>Numerical</h3>Numbers you can calculate with.<br><i style="color:var(--mut)">age, income, temperature</i></div>
+  <div class="card"><h3>Categorical</h3>Groups with no order.<br><i style="color:var(--mut)">color, city, gender</i></div>
+  <div class="card"><h3>Ordinal</h3>Groups with a natural order.<br><i style="color:var(--mut)">low &lt; medium &lt; high</i></div>
+  <div class="card"><h3>Unstructured</h3>Text, images, audio.<br><i style="color:var(--mut)">reviews, photos</i></div>
+ </div>
+ <h3>Classify the robot-cell data</h3>
+ <p>A robot workcell logs all of these. Which type is each one?</p>
+ <div id="dataGame"></div>
+ <div class="note">Why it matters: the data type decides the preprocessing. Numerical → impute + scale. Categorical → one-hot encode. Ordinal → ordinal encode <i>in the right order</i>. Unstructured → feature extraction (e.g. a CNN for images).</div>
+</section>
+
+<!-- EDA -->
+<section id="eda">
+ <p class="slide">Slide 15</p>
+ <h2>Exploratory data analysis</h2>
+ <p>Before fixing anything, <b>look</b>. Summary statistics, distributions, outliers and correlation reveal most data problems. Data: 200 simulated robot arms.</p>
+ <div class="row">
+  <label class="ctl">Variable <select id="edaVar"><option value="temp">Joint temperature (°C)</option><option value="hours">Hours since maintenance</option><option value="vib">Vibration (mm/s)</option><option value="cur">Motor current (A)</option></select></label>
+  <label class="ctl">Histogram bins: <b id="edaBinsV">15</b><input type="range" id="edaBins" min="4" max="40" value="15"></label>
+  <label class="chk"><input type="checkbox" id="edaFault"> Add 4 sensor-fault readings (9999)</label>
+ </div>
+ <div class="kpi" id="edaKpi"></div>
+ <div class="two">
+  <div><b>Distribution</b><div class="fig"><svg id="edaHist"></svg></div></div>
+  <div><b>Box plot</b><div class="fig s" style="min-height:140px"><svg id="edaBox"></svg></div><div class="note" id="edaNote"></div></div>
+ </div>
+ <h3>Correlation: which features move together?</h3>
+ <div class="row"><label class="ctl">x-axis <select id="corX"><option value="hours">Hours since maintenance</option><option value="temp">Joint temperature</option><option value="vib">Vibration</option><option value="cur">Motor current</option></select></label>
+ <label class="ctl">y-axis <select id="corY"><option value="vib">Vibration</option><option value="temp">Joint temperature</option><option value="hours">Hours since maintenance</option><option value="cur">Motor current</option></select></label></div>
+ <div class="fig"><svg id="corSvg"></svg></div>
+ <p id="corTxt" class="fb"></p>
+</section>
+
+<!-- MISSING -->
+<section id="missing">
+ <p class="slide">Slide 17</p>
+ <h2>Problem 1 · Models can't handle missing values</h2>
+ <p>Sensors drop out and operators skip fields. Most models either crash on <code>NaN</code> or force you to throw the row away. Choose a strategy and watch what happens.</p>
+ <label class="chk"><input type="checkbox" id="misHot"> One robot is running very hot (95 °C, a real reading)</label>
+ <div class="two">
+  <div><div class="tbl"><table id="misTbl"></table></div></div>
+  <div>
+   <b>Numeric column: joint temp</b>
+   <div class="seg" id="misNum" style="margin:6px 0 12px"><button data-s="drop">Drop rows</button><button data-s="mean">Mean</button><button data-s="median" class="on">Median</button><button data-s="zero">Fill 0</button></div>
+   <b>Categorical column: lubrication</b>
+   <div class="seg" id="misCat" style="margin:6px 0 12px"><button data-s="drop">Drop rows</button><button data-s="mode" class="on">Most frequent</button><button data-s="unk">"Unknown"</button></div>
+   <div class="note" id="misTxt" aria-live="polite"></div>
+  </div>
+ </div>
+ <div class="card"><h3>From the slide</h3>Age = ? in row 2 → fill with the <b>median age 32.5</b> of (25, 40). The sample is kept instead of lost.</div>
+</section>
+
+<!-- SCALE -->
+<section id="scale">
+ <p class="slide">Slides 18 and 19</p>
+ <h2>Problem 2 · Different scales distort distances</h2>
+ <p>kNN (Topic 3) decides "who is similar" with distance. When one feature is in the tens of thousands and another in the tens, the big one decides everything. Move the sliders.</p>
+ <div class="seg" id="scMode"><button data-m="raw" class="on">Raw values</button><button data-m="mm">Min-Max</button><button data-m="z">Z-score</button></div>
+ <div class="two" style="margin-top:14px">
+  <div>
+   <div class="row"><label class="ctl">Person A age: <b id="aAv"></b><input type="range" id="aA" min="20" max="60" value="25"></label><label class="ctl">Person A income: <b id="aIv"></b><input type="range" id="aI" min="20000" max="100000" step="1000" value="30000"></label></div>
+   <div class="row"><label class="ctl">Person B age: <b id="bAv"></b><input type="range" id="bA" min="20" max="60" value="60"></label><label class="ctl">Person B income: <b id="bIv"></b><input type="range" id="bI" min="20000" max="100000" step="1000" value="31000"></label></div>
+   <div class="tbl"><table id="scTbl"></table></div>
+  </div>
+  <div>
+   <b>What drives the distance between A and B?</b>
+   <div class="meter" style="margin:8px 0" id="scMeter"></div>
+   <div class="kpi" id="scKpi"></div>
+   <div class="note" id="scTxt" aria-live="polite"></div>
+  </div>
+ </div>
+ <div class="grid" style="margin-top:8px">
+  <div class="card"><h3>Min-Max normalization</h3><div class="formula">x′ = (x − min) / (max − min)</div>Range becomes [0, 1]. Here: age 20 to 60, income 20,000 to 100,000. Sensitive to outliers.</div>
+  <div class="card"><h3>Standardization (Z-score)</h3><div class="formula">z = (x − μ) / σ</div>Mean 0, standard deviation 1. Here: age μ = 40, σ = 12; income μ = 55,000, σ = 20,000.</div>
+  <div class="card"><h3>Others</h3>Robust scaling uses the median and IQR, so it is barely affected by outliers.</div>
+ </div>
+</section>
+
+<!-- OUTLIERS -->
+<section id="outliers">
+ <p class="slide">Slides 20 and 21</p>
+ <h2>Problem 3 · Outliers pull the model away from the pattern</h2>
+ <p>Each dot is a robot: payload vs. motor current. <b>Drag the orange dot</b> (or use the slider) and watch the fitted line.</p>
+ <div class="row"><label class="ctl">Orange robot's current: <b id="olV"></b><input type="range" id="olY" min="0" max="22" step="0.1" value="17"></label>
+ <label class="chk"><input type="checkbox" id="olRm"> Remove IQR outliers before fitting</label></div>
+ <div class="two">
+  <div class="fig" style="min-height:330px"><svg id="olSvg" style="touch-action:none"></svg></div>
+  <div><b>Box plot of motor current</b><div class="fig s"><svg id="olBox"></svg></div><div class="kpi" id="olKpi"></div><div class="note" id="olTxt"></div></div>
+ </div>
+ <div class="card"><h3>IQR rule (the box-plot whiskers)</h3><div class="formula">outlier if x &lt; Q1 − 1.5·IQR or x &gt; Q3 + 1.5·IQR, where IQR = Q3 − Q1</div></div>
+ <h3>Error or real? Decide like an engineer</h3>
+ <p>Outliers are not automatically mistakes. Remove the <b>impossible</b>; keep the <b>extreme but real</b>, because it may be the very signal you want to predict.</p>
+ <div id="olGame" class="grid"></div>
+</section>
+
+<!-- ENCODE -->
+<section id="encode">
+ <p class="slide">Slide 22</p>
+ <h2>Problem 4 · Models need numbers, not text</h2>
+ <div class="row"><span>Column:</span><div class="seg" id="enCol"><button data-c="color" class="on">Color</button><button data-c="robot">Robot type</button><button data-c="lub">Lubrication</button></div></div>
+ <div class="row"><span>Method:</span><div class="seg" id="enM"><button data-m="label" class="on">Label</button><button data-m="onehot">One-hot</button><button data-m="ordinal">Ordinal (ordered)</button></div></div>
+ <div class="two"><div class="tbl" id="enTbl"></div><div class="note" id="enTxt" aria-live="polite"></div></div>
+ <div class="card" style="margin-top:14px"><h3>Rule of thumb</h3><b>Nominal</b> (no order: color, robot brand, task) → one-hot.<br><b>Ordinal</b> (has order: Good &lt; Fair &lt; Poor) → ordinal encoding with the order written down explicitly.<br>Other encoders exist: binary, frequency, target encoding…</div>
+</section>
+
+<!-- CLEAN -->
+<section id="clean">
+ <p class="slide">Slides 23 and 24</p>
+ <h2>Problem 5 · Dirty data creates false categories</h2>
+ <p>To a computer, <code>"Cobot"</code>, <code>"cobot"</code> and <code>" COBOT "</code> are three different things. Apply cleaning operations, in any order, until the model sees the true categories.</p>
+ <div class="seg" id="clDs"><button data-d="g" class="on">Gender (slide)</button><button data-d="r">Robot type (factory log)</button></div>
+ <div class="row" id="clOps"></div>
+ <div class="two"><div class="tbl"><table id="clTbl"></table></div><div><div class="kpi" id="clKpi"></div><div class="note" id="clTxt" aria-live="polite"></div></div></div>
+ <h3>Fix types and units</h3>
+ <p>A payload column arrived as text with mixed units. Convert it to one numeric column in kg.</p>
+ <div class="row"><button class="btn" id="unitBtn">Convert to kg</button><button class="btn ghost" id="unitReset">Reset</button></div>
+ <div class="tbl"><table id="unitTbl"></table></div>
+ <div class="card" style="margin-top:14px"><h3>Cleaning checklist</h3>Remove duplicate rows · Fix inconsistent labels ("Male", "male", "M") · Correct data types and units (text dates, kg vs. lb) · Treat physically impossible values as missing</div>
+</section>
+
+<!-- IMBALANCE -->
+<section id="imbalance">
+ <p class="slide">Slide 24</p>
+ <h2>Imbalanced data</h2>
+ <p>In a healthy factory, robot failures are rare. Imagine 1,000 robots. A "lazy" model that always predicts <b>"no failure"</b> can score great accuracy while catching zero failures.</p>
+ <label class="ctl" style="max-width:480px">Failing robots: <b id="imV"></b><input type="range" id="imP" min="1" max="50" value="5"></label>
+ <div class="dots" id="imDots" aria-label="Each square is 10 robots; orange squares fail"></div>
+ <div class="two" style="margin-top:16px">
+  <div class="card"><h3>Lazy model: always "no failure"</h3><div class="kpi" id="imLazy" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></div>
+  <div class="card"><h3>Useful model (catches 80 %, 10 % false alarms)</h3><div class="kpi" id="imGood" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></div>
+ </div>
+ <div class="note warn" id="imTxt"></div>
+ <div class="grid">
+  <div class="card"><h3>Precision</h3>Of the robots we flagged, how many really failed? TP / (TP + FP)</div>
+  <div class="card"><h3>Recall</h3>Of the robots that failed, how many did we catch? TP / (TP + FN)</div>
+  <div class="card"><h3>Fixes</h3>Oversample the minority, undersample the majority, or use class weights. Always split with <code>stratify=y</code>.</div>
+ </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+ <p class="slide">Slides 25 and 26</p>
+ <h2>Feature selection and extraction</h2>
+ <p>We want to predict a house's <b>Selling Price</b>. Tap column headers to <b>keep</b> or <b>drop</b> them, then check your answer.</p>
+ <div class="tbl"><table id="fsTbl"></table></div>
+ <div class="row"><button class="btn" id="fsCheck">Check my selection</button><button class="btn ghost" id="fsReset">Reset</button></div>
+ <div class="note" id="fsTxt" aria-live="polite">Columns in teal are kept; crossed-out columns are dropped.</div>
+ <div class="grid">
+  <div class="card"><h3>Selection</h3>Keep a subset of the original features. Drop irrelevant ones (IDs, names, phone numbers) and redundant ones (highly correlated pairs).</div>
+  <div class="card"><h3>Extraction</h3>Build new features by combining originals. Robotics example: <code>temp_rise = joint_temp − ambient_temp</code>. PCA builds new axes automatically.</div>
+ </div>
+</section>
+
+<!-- LEAKAGE -->
+<section id="leakage">
+ <p class="slide">Slides 27 and 28</p>
+ <h2>Problem 6 · Data leakage</h2>
+ <p>Ten joint-temperature readings. The last two (dashed) are the <b>test set</b>, the "sealed exam". Fit a scaler two ways.</p>
+ <div class="cells" id="lkCells"></div>
+ <div class="row" style="margin-top:12px"><button class="btn ghost" id="lkWrong">Wrong: scale, then split</button><button class="btn" id="lkRight">Right: split, then fit on train</button></div>
+ <div class="kpi" id="lkKpi"></div>
+ <div class="note" id="lkTxt">Press a button.</div>
+ <div class="grid">
+  <div class="card"><h3>Wrong</h3>1. Scale the whole dataset<br>2. Then split into train and test<br><span style="color:var(--bad)">Test-set information leaks into training, so scores look better than reality.</span></div>
+  <div class="card"><h3>Right</h3>1. Split into train and test<br>2. Fit the scaler or imputer on train only<br>3. Transform both sets with it<br><span style="color:var(--ok)">Test data stays truly unseen.</span></div>
+ </div>
+ <h3>Target leakage: would you know it at prediction time?</h3>
+ <p>We predict at 08:00 whether a robot fails before 08:00 tomorrow. Which features are safe?</p>
+ <div id="lkGame" class="grid"></div>
+</section>
+
+<!-- PIPELINE -->
+<section id="pipeline">
+ <p class="slide">Slide 29 · Hands-on</p>
+ <h2>Pipeline lab: from raw log to model-ready</h2>
+ <p>A raw extract from the robot fleet log. Step through the five stations and watch every cell change. <b>Fit on the training set only, then transform both sets.</b></p>
+ <div class="line"><div class="stations" id="pipeLine"></div></div>
+ <div class="row"><button class="btn ghost" id="pPrev">← Back</button><button class="btn" id="pNext">Next station →</button><span id="pStage" class="tag"></span></div>
+ <div class="tbl" id="pTbl"></div>
+ <div class="two" style="margin-top:14px"><div class="note" id="pNote" aria-live="polite"></div><div><b>scikit-learn</b><pre><code id="pCode"></code></pre></div></div>
+ <div class="card" style="margin-top:14px"><h3>All in one object</h3><pre><code>preprocess = ColumnTransformer([
+    ("num", Pipeline([("impute", SimpleImputer(strategy="median")),
+                      ("scale",  StandardScaler())]),          numeric_cols),
+    ("nom", Pipeline([("impute", SimpleImputer(strategy="most_frequent")),
+                      ("onehot", OneHotEncoder(handle_unknown="ignore"))]), ["type"]),
+    ("ord", Pipeline([("impute", SimpleImputer(strategy="most_frequent")),
+                      ("ord",    OrdinalEncoder(categories=[["Good","Fair","Poor"]]))]), ["lub"]),
+])
+X_train_ready = preprocess.fit_transform(X_train)   # fit on TRAIN only
+X_test_ready  = preprocess.transform(X_test)        # transform TEST</code></pre></div>
+</section>
+
+
+<!-- CODE LAB -->
+<section id="code">
+ <p class="slide">Hands-on · Topic2_Robotics_Data_Preprocessing.ipynb</p>
+ <h2>Code lab: run the notebook cell by cell</h2>
+ <p>The same code you will run in Colab, explained one cell at a time. Press <b>▶</b> to run a cell (any earlier cells run first, just like in a notebook). Change a setting in an <span style="background:var(--accbg);padding:0 6px;border-radius:6px">orange box</span>, and the highlighted values in the code update. Every cell you have already run re-executes with the new setting.</p>
+ <div class="cltool"><div class="row" style="margin:0"><button class="btn" id="clAll">▶▶ Run all</button><button class="btn ghost" id="clClear">Clear outputs</button><button class="btn ghost" id="clReset">Reset settings</button></div></div>
+ <div class="note" id="clStatus">Loading the dataset…</div>
+ <div id="clCells"></div>
+ <p class="slide">Runs inside your browser on the exact <code>robofleet_raw.csv</code> the notebook generates (seed 42) and scikit-learn's own train/test split, so the numbers match Colab. Everything except the last cell matches Colab exactly. The logistic regression is solved to its exact optimum, while scikit-learn's solver stops slightly earlier, so the accuracy can differ by one test robot (for example 0.810 here vs. 0.807 in Colab).</p>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+ <h2>Check your understanding</h2>
+ <p>Twelve questions. Each answer is explained right away.</p>
+ <div class="kpi"><div><small>Score</small><b id="qzScore">0 / 12</b></div><div><small>Answered</small><b id="qzDone">0</b></div></div>
+ <div id="qz"></div>
+ <button class="btn ghost" id="qzReset">Start over</button>
+</section>
+
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<footer>Interactive material for Topic 2 · 010243418 Artificial Intelligence · Instructor: Asst. Prof. Watcharin Tangsuksant, D.Eng. · All robot data on this page is simulated for teaching.</footer>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rng(11);const randn=()=>{let u=0;while(!u)u=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*R())};
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))};
+const quant=(a,p)=>{const s=[...a].sort((x,y)=>x-y),i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo)};
+const median=a=>quant(a,.5);
+const f=(x,d=2)=>x==null||Number.isNaN(x)?'NaN':Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function segOn(seg,btn){$$('button',seg).forEach(b=>b.classList.toggle('on',b===btn))}
+function onSeg(id,fn){const seg=$(id);seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;segOn(seg,b);fn(b.dataset)})}
+const observers=[];
+function chart(svg,draw){const run=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(W>10)draw(W,H)};const ro=new ResizeObserver(run);ro.observe(svg);observers.push(ro);return run}
+
+/* ---------- routing ---------- */
+const MODS=[
+ ['home','Start','Overview and the pipeline',''],
+ ['ml','What is ML?','Rules from data; dataset vocabulary','Foundations'],
+ ['types','Types of ML','Supervised, unsupervised, reinforcement',''],
+ ['workflow','ML workflow','Six steps from problem to deployment',''],
+ ['data','Types of data','Numerical, categorical, ordinal, unstructured','Data'],
+ ['eda','Explore (EDA)','Statistics, histograms, box plots, correlation',''],
+ ['missing','Missing values','Drop, mean, median or mode?','Preprocessing'],
+ ['scale','Scaling','Min-Max and Z-score vs. distance',''],
+ ['outliers','Outliers','Drag a point, break a model',''],
+ ['encode','Encoding','Label, one-hot, ordinal',''],
+ ['clean','Dirty data','Labels, duplicates, units',''],
+ ['imbalance','Imbalanced data','Why 95 % accuracy can be useless',''],
+ ['features','Feature selection','Which columns help?',''],
+ ['leakage','Data leakage','Fit on train only',''],
+ ['pipeline','Pipeline lab','Clean → Split → Impute → Encode → Scale','Hands-on'],
+ ['code','Code lab','Run the notebook cell by cell, change parameters',''],
+ ['quiz','Quiz','12 questions','']];
+const ids=MODS.map(m=>m[0]);
+let seen=new Set(store.get('t2seen',[]));
+$('#nav').innerHTML=MODS.map((m,i)=>(m[3]?`<div class="grp">${m[3]}</div>`:'')+`<a href="#${m[0]}" data-id="${m[0]}"><span class="n">${i}</span>${m[1]}</a>`).join('');
+$('#mods').innerHTML=MODS.slice(1).map((m,i)=>`<a href="#${m[0]}" data-id="${m[0]}"><b>${i+1}. ${m[1]}</b><small>${m[2]}</small></a>`).join('');
+function show(){
+ let id=location.hash.slice(1);if(!ids.includes(id))id='home';
+ $$('main section').forEach(s=>s.classList.toggle('on',s.id===id));
+ seen.add(id);store.set('t2seen',[...seen]);
+ $$('#nav a,#mods a').forEach(a=>{a.classList.toggle('on',a.dataset.id===id&&a.closest('nav'));a.classList.toggle('seen',seen.has(a.dataset.id))});
+ const n=[...seen].filter(x=>x!=='home').length;$('#progTxt').textContent=`${n} of ${ids.length-1} modules explored`;$('#progBar').style.width=n/(ids.length-1)*100+'%';
+ const i=ids.indexOf(id),p=MODS[i-1],nx=MODS[i+1];
+ $('#pager').innerHTML=(p?`<a href="#${p[0]}"><small>← Previous</small>${p[1]}</a>`:'')+(nx?`<a class="nx" href="#${nx[0]}"><small>Next →</small>${nx[1]}</a>`:'');
+ const act=$('#nav a.on');if(act&&innerWidth<=900)act.scrollIntoView({inline:'center',block:'nearest'});
+ window.scrollTo(0,0);
+}
+addEventListener('hashchange',show);
+
+/* ---------- conveyor ---------- */
+const ST=[['Clean','duplicates, types, outliers'],['Split','train and test sets'],['Impute','fill missing values'],['Encode','categories to numbers'],['Scale','normalize or standardize']];
+const stHTML=ST.map((s,i)=>`<button class="st" data-i="${i}"><span class="no">${i+1}</span><b>${s[0]}</b><small>${s[1]}</small></button>`).join('');
+$('#homeLine').innerHTML=stHTML;$('#pipeLine').innerHTML=stHTML;
+$('#homeLine').addEventListener('click',e=>{const b=e.target.closest('.st');if(!b)return;pStage=+b.dataset.i+1;location.hash='pipeline';renderPipe()});
+
+/* ---------- generic sort game ---------- */
+function sortGame(root,buckets,items){
+ let sel=null,score=0,placed=0,tried=new Set();
+ const draw=()=>{
+  root.innerHTML=`<div class="pool">${items.map((it,i)=>it.done?'':`<button class="chip" data-i="${i}">${it.t}</button>`).join('')}</div>
+  <div class="buckets">${buckets.map((b,i)=>`<div class="bucket" role="button" tabindex="0" data-b="${i}"><b>${b[0]}</b><small>${b[1]}</small><div class="in">${items.filter(it=>it.done&&it.a===i).map(it=>`<span>${it.s||it.t}</span>`).join('')}</div></div>`).join('')}</div>
+  <p class="fb" aria-live="polite"></p><div class="row"><b>Score: ${score} / ${items.length} correct on first try</b><button class="btn ghost rs">Reset</button></div>`;
+  if(placed===items.length)$('.fb',root).textContent='All sorted. Nice work!',$('.fb',root).className='fb ok';
+ };
+ root.addEventListener('click',e=>{
+  const c=e.target.closest('.chip'),b=e.target.closest('.bucket'),fb=$('.fb',root);
+  if(e.target.closest('.rs')){items.forEach(it=>it.done=false);score=0;placed=0;tried.clear();sel=null;draw();return}
+  if(c){sel=+c.dataset.i;$$('.chip',root).forEach(x=>x.classList.toggle('sel',x===c));fb.textContent='Now tap the box where it belongs.';fb.className='fb';return}
+  if(b){
+   if(sel==null){fb.textContent='Pick a card first.';fb.className='fb';return}
+   const it=items[sel],ok=it.a===+b.dataset.b;
+   if(ok){if(!tried.has(sel))score++;it.done=true;placed++;const msg=it.why;sel=null;draw();const fb2=$('.fb',root);fb2.textContent='Correct. '+msg;fb2.className='fb ok'}
+   else{tried.add(sel);fb.textContent='Not quite. Hint: '+it.hint;fb.className='fb no';const ch=$(`.chip[data-i="${sel}"]`,root);ch.classList.remove('shake');void ch.offsetWidth;ch.classList.add('shake')}
+  }
+ });
+ root.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('bucket')){e.preventDefault();e.target.click()}});
+ draw();
+}
+
+/* ---------- ML ---------- */
+const VENN={ai:['Artificial Intelligence (AI)','The broad goal: machines that act intelligently. Includes hand-written rules, search, planning, and learning.'],
+ ml:['Machine Learning (ML)','AI that learns patterns from data instead of being told the rules. This course: kNN, regression, ANN, k-means…'],
+ dl:['Deep Learning (DL)','ML using multi-layer neural networks. Excellent for images, audio and text (e.g. CNNs for weld-seam inspection).'],
+ ds:['Data Science','Extracting insight from data. Overlaps with all of the above: statistics, visualization, and ML.']};
+$('#venn').innerHTML=`
+ <g data-k="ai" style="cursor:pointer"><ellipse cx="195" cy="155" rx="185" ry="138" fill="var(--tealbg)" stroke="var(--teal)" stroke-width="2"/><text x="40" y="70" style="font:600 16px 'Space Grotesk',sans-serif;fill:var(--teal)">AI</text></g>
+ <g data-k="ml" style="cursor:pointer"><ellipse cx="215" cy="180" rx="125" ry="95" fill="color-mix(in srgb,var(--teal) 22%,var(--bg))" stroke="var(--teal)" stroke-width="2"/><text x="112" y="150" style="font:600 16px 'Space Grotesk',sans-serif;fill:var(--ink)">Machine Learning</text></g>
+ <g data-k="dl" style="cursor:pointer"><ellipse cx="235" cy="212" rx="70" ry="48" fill="var(--teal)"/><text x="235" y="217" text-anchor="middle" style="font:600 15px 'Space Grotesk',sans-serif;fill:var(--bg)">Deep Learning</text></g>
+ <g data-k="ds" style="cursor:pointer"><circle cx="340" cy="90" r="72" fill="color-mix(in srgb,var(--acc) 18%,transparent)" stroke="var(--acc)" stroke-width="2" stroke-dasharray="6 4"/><text x="350" y="62" text-anchor="middle" style="font:600 14px 'Space Grotesk',sans-serif;fill:var(--acc)">Data Science</text></g>`;
+const vennShow=k=>{$('#vennInfo').innerHTML=`<h3>${VENN[k][0]}</h3><p>${VENN[k][1]}</p>`;$$('#venn g').forEach(g=>g.style.opacity=g.dataset.k===k?1:.55)};
+$('#venn').addEventListener('click',e=>{const g=e.target.closest('g');if(g)vennShow(g.dataset.k)});vennShow('ml');
+const TRAD={t:[['Rules','written by an engineer: "if diameter &gt; 10.2 mm → reject"'],['Data','a new part\'s measurements'],['Program','runs the if-else rules'],['Answers','accept / reject']],
+ m:[['Data','5,000 measured parts'],['Answers','inspector\'s labels: OK / defect'],['Learning algorithm','finds the pattern'],['Rules','the model, reused on new parts']]};
+const tradDraw=m=>{const s=TRAD[m];$('#tradFlow').innerHTML=`<div class="bx"><b>${s[0][0]}</b><small>${s[0][1]}</small></div><span class="op">+</span><div class="bx"><b>${s[1][0]}</b><small>${s[1][1]}</small></div><span class="op">→</span><div class="bx eng"><b>${s[2][0]}</b><small>${s[2][1]}</small></div><span class="op">→</span><div class="bx out"><b>${s[3][0]}</b><small>${s[3][1]}</small></div>`;
+ $('#tradTxt').innerHTML=m==='t'?'<b>Rules + Data → Answers.</b> Works when an expert can write the rules (an if-else spam filter, a simple part gauge).':'<b>Data + Answers → Rules.</b> The algorithm discovers the rules from labelled examples (a spam filter learned from labelled emails, a defect detector learned from inspected parts).'};
+onSeg('#tradSeg',d=>tradDraw(d.m));tradDraw('t');
+const HOUSE=[[50,1,10,120],[80,2,5,210],[120,3,2,380],[65,2,15,150]];
+const VOC={sample:'A <b>sample</b> is one row, one example: here, one house.',feature:'<b>Features</b> are the input columns: area, bedrooms, age.',label:'The <b>label</b> is what we want to predict: price.',model:'The <b>model</b> is the function learned from data: Price ≈ f(Area, Bedrooms, Age).',predict:'<b>Training</b> fits the model on known rows. <b>Prediction</b> applies it to a new row whose label is unknown.'};
+function vocDraw(v){const hc=j=>(v==='feature'&&j<3)||(v==='label'&&j===3)||(v==='model')?' class="hl"':'';
+ $('#vocTbl').innerHTML=`<tr><th${hc(0)}>Area (m²)</th><th${hc(1)}>Bedrooms</th><th${hc(2)}>Age (years)</th><th${hc(3)}>Price ($k)</th></tr>`+HOUSE.map((r,i)=>`<tr>${r.map((x,j)=>`<td class="num${(v==='sample'&&i===1)||((v==='feature'&&j<3)||(v==='label'&&j===3))?' hl':''}">${x}</td>`).join('')}</tr>`).join('')+(v==='predict'?`<tr><td class="num hl">100</td><td class="num hl">2</td><td class="num hl">8</td><td class="num chg">≈ 290 ?</td></tr>`:'');
+ $('#vocTxt').innerHTML=v?VOC[v]:'Tap a word above to see it in the table.'}
+onSeg('#vocSeg',d=>vocDraw(d.v));vocDraw();
+
+/* ---------- types game ---------- */
+sortGame($('#typesGame'),[['Classification','supervised, discrete class'],['Regression','supervised, continuous value'],['Unsupervised','no labels: clusters / reduce'],['Reinforcement','agent, actions, rewards']],[
+ {t:'Camera decides if a weld seam is good or defective (trained on inspected photos)',s:'Weld seam OK / defect',a:0,why:'Two discrete classes, learned from labelled photos.',hint:'Is the output a category or a number?'},
+ {t:'Predict a servo motor\'s remaining useful life in hours',s:'Remaining life (h)',a:1,why:'Hours is a continuous number.',hint:'The output is a quantity.'},
+ {t:'Group 60 machines by similar vibration patterns; nobody labelled them',s:'Group vibration patterns',a:2,why:'No labels: that is clustering.',hint:'Are there any labels?'},
+ {t:'A legged robot learns to walk, rewarded for distance travelled',s:'Robot learns to walk',a:3,why:'Trial and error driven by a reward.',hint:'Who gives feedback, and how?'},
+ {t:'Sort fruit on a conveyor into apple / orange / watermelon from labelled photos',s:'Fruit sorter',a:0,why:'Three discrete classes.',hint:'Count the possible outputs.'},
+ {t:'Estimate how long an AGV battery takes to charge',s:'AGV charge time',a:1,why:'Time is continuous.',hint:'The output is a quantity.'},
+ {t:'Squeeze 50 sensor channels into 2 so you can plot them',s:'50 channels → 2 (PCA)',a:2,why:'Dimensionality reduction (e.g. PCA) needs no labels.',hint:'Think PCA.'},
+ {t:'A drone learns a route that avoids obstacles by trial and error',s:'Drone path planning',a:3,why:'Navigation via rewards and penalties.',hint:'Learning from rewards.'}]);
+
+/* ---------- workflow ---------- */
+const WF=[['Define the problem','Predict which robot arm will fail within 24 h, so maintenance can act first. Output: yes / no (classification).'],
+ ['Collect data','Sensor logs from 60 robot arms: joint temperature, motor current, vibration, payload, hours since service, plus failure records.'],
+ ['Preprocess data','Today\'s focus. Remove duplicates, fix types, handle broken sensors and missing values, encode categories, scale numbers, without leaking test data.'],
+ ['Train a model','Topic 3: fit a classifier (kNN, logistic regression, ANN…) on the training set.'],
+ ['Evaluate','Score on the untouched test set with precision, recall and F1. Failures are rare, so accuracy alone misleads.'],
+ ['Deploy','Run the model on live data every hour; a dashboard alerts the maintenance team. Monitor it, because data drifts.']];
+let wf=2;function wfDraw(){$('#wfSteps').innerHTML=WF.map((w,i)=>`<button class="${i===wf?'on':''}${i===2?' focus':''}" data-i="${i}"><b>${i+1}. ${w[0]}</b>${i===2?'<small style="color:var(--acc)">Today\'s focus</small>':''}</button>`).join('');$('#wfInfo').innerHTML=`<h3>${wf+1}. ${WF[wf][0]}</h3><p>${WF[wf][1]}</p>`}
+$('#wfSteps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){wf=+b.dataset.i;wfDraw()}});wfDraw();
+
+/* ---------- data types game ---------- */
+sortGame($('#dataGame'),[['Numerical','calculate with it'],['Categorical','groups, no order'],['Ordinal','groups with order'],['Unstructured','text, image, audio']],[
+ {t:'Joint temperature (°C)',a:0,why:'You can average temperatures.',hint:'Can you take the mean?'},
+ {t:'Robot manufacturer',a:1,why:'Brands have no order.',hint:'Is one brand "bigger" than another?'},
+ {t:'Lubrication status: Good / Fair / Poor',a:2,why:'Good < Fair < Poor has a natural order.',hint:'Is there a ranking?'},
+ {t:'Camera photo of a weld seam',a:3,why:'Raw pixels: an image.',hint:'Does it fit in a single table cell?'},
+ {t:'Payload (kg)',a:0,why:'A measured quantity.',hint:'It has units.'},
+ {t:'Shift: Morning / Afternoon / Night',a:1,why:'Treated as groups without a meaningful rank.',hint:'Is "Night" more than "Morning"?'},
+ {t:'Technician\'s free-text repair note',a:3,why:'Free text is unstructured.',hint:'Sentences, not values.'},
+ {t:'Alarm priority: Low / Medium / High',a:2,why:'Low < Medium < High.',hint:'Is there a ranking?'},
+ {t:'Audio recording of a gearbox',a:3,why:'A raw signal / audio.',hint:'Think of the file type.'},
+ {t:'Motor current (A)',a:0,why:'A measured quantity.',hint:'It has units.'}]);
+
+/* ---------- EDA ---------- */
+const N=200,ED={hours:[],temp:[],vib:[],cur:[]};
+for(let i=0;i<N;i++){const h=Math.max(20,-450*Math.log(R()*R()));ED.hours.push(Math.round(h));
+ ED.temp.push(+(44+0.0025*h+randn()*3.2).toFixed(1));ED.vib.push(+(Math.exp(0.55+0.35*randn())*(1+h/3000)).toFixed(2));ED.cur.push(+(4.5+1.4*randn()).toFixed(2))}
+const ENAME={temp:'Joint temp (°C)',hours:'Hours since maintenance',vib:'Vibration (mm/s)',cur:'Motor current (A)'};
+const edaData=()=>{const a=[...ED[$('#edaVar').value]];if($('#edaFault').checked)a.push(9999,9999,9999,9999);return a};
+function drawHist(W,H){const a=edaData(),k=+$('#edaBins').value,lo=Math.min(...a),hi=Math.max(...a),w=(hi-lo)/k||1,c=Array(k).fill(0);
+ a.forEach(x=>c[Math.min(k-1,Math.floor((x-lo)/w))]++);const mx=Math.max(...c),L=36,B=34,pw=W-L-8,ph=H-B-10,bw=pw/k;
+ let s=`<line x1="${L}" x2="${W-8}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/>`;
+ for(let t=0;t<=4;t++){const v=Math.round(mx*t/4),y=H-B-ph*t/4;s+=`<text x="${L-6}" y="${y+4}" text-anchor="end">${v}</text><line x1="${L}" x2="${W-8}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 4"/>`}
+ c.forEach((n,i)=>{const h=ph*n/mx;s+=`<rect x="${L+i*bw+1}" y="${H-B-h}" width="${Math.max(1,bw-2)}" height="${h}" rx="2" fill="var(--teal)"/>`});
+ const ticks=W<520?3:5;for(let t=0;t<=ticks;t++){const v=lo+(hi-lo)*t/ticks;s+=`<text x="${L+pw*t/ticks}" y="${H-B+16}" text-anchor="middle">${f(v,v>100?0:1)}</text>`}
+ s+=`<text x="${L+pw/2}" y="${H-2}" text-anchor="middle">${ENAME[$('#edaVar').value]}</text>`;$('#edaHist').innerHTML=s}
+function boxSVG(a,W,H,fmtd=1){const q1=quant(a,.25),q3=quant(a,.75),iqr=q3-q1,lf=q1-1.5*iqr,uf=q3+1.5*iqr,inl=a.filter(x=>x>=lf&&x<=uf),wl=Math.min(...inl),wh=Math.max(...inl),lo=Math.min(...a),hi=Math.max(...a),sx=x=>12+(W-24)*(x-lo)/((hi-lo)||1),y=H/2-8;
+ let s=`<line x1="${sx(wl)}" x2="${sx(wh)}" y1="${y}" y2="${y}" stroke="var(--ink)"/><line x1="${sx(wl)}" x2="${sx(wl)}" y1="${y-12}" y2="${y+12}" stroke="var(--ink)"/><line x1="${sx(wh)}" x2="${sx(wh)}" y1="${y-12}" y2="${y+12}" stroke="var(--ink)"/>
+ <rect x="${sx(q1)}" y="${y-20}" width="${Math.max(2,sx(q3)-sx(q1))}" height="40" fill="var(--tealbg)" stroke="var(--teal)" stroke-width="2" rx="4"/><line x1="${sx(median(a))}" x2="${sx(median(a))}" y1="${y-20}" y2="${y+20}" stroke="var(--teal)" stroke-width="3"/>`;
+ a.filter(x=>x<lf||x>uf).forEach(x=>s+=`<circle cx="${sx(x)}" cy="${y}" r="5" fill="var(--acc)" fill-opacity=".75"/>`);
+ s+=`<text x="12" y="${H-4}">${f(lo,fmtd)}</text><text x="${W-12}" y="${H-4}" text-anchor="end">${f(hi,fmtd)}</text>`;return{s,lf,uf,out:a.filter(x=>x<lf||x>uf).length}}
+const edaBoxDraw=(W,H)=>{const r=boxSVG(edaData(),W,H);$('#edaBox').innerHTML=r.s;
+ $('#edaNote').innerHTML=`Whiskers reach Q1 − 1.5·IQR and Q3 + 1.5·IQR (here ${f(r.lf,1)} to ${f(r.uf,1)}). <b>${r.out}</b> points fall outside and are drawn in orange.`+($('#edaFault').checked?' <b>The 9999 fault codes squash everything else. Find them and treat them as missing before going further.</b>':'')};
+const rHist=chart($('#edaHist'),drawHist),rBox=chart($('#edaBox'),edaBoxDraw);
+function edaAll(){const a=edaData();$('#edaBinsV').textContent=$('#edaBins').value;
+ $('#edaKpi').innerHTML=[['Count',a.length,0],['Mean',mean(a),2],['Std',sd(a),2],['Min',Math.min(...a),1],['Median',median(a),2],['Max',Math.max(...a),1]].map(k=>`<div><small>${k[0]}</small><b>${f(k[1],k[2])}</b></div>`).join('');rHist();rBox()}
+['#edaVar','#edaBins','#edaFault'].forEach(s=>$(s).addEventListener('input',edaAll));
+const pear=(x,y)=>{const mx=mean(x),my=mean(y);let n=0,a=0,b=0;x.forEach((v,i)=>{n+=(v-mx)*(y[i]-my);a+=(v-mx)**2;b+=(y[i]-my)**2});return n/Math.sqrt(a*b)};
+const rCor=chart($('#corSvg'),(W,H)=>{const xk=$('#corX').value,yk=$('#corY').value,X=ED[xk],Y=ED[yk],L=44,B=36,xl=Math.min(...X),xh=Math.max(...X),yl=Math.min(...Y),yh=Math.max(...Y),sx=x=>L+(W-L-10)*(x-xl)/(xh-xl||1),sy=y=>H-B-(H-B-10)*(y-yl)/(yh-yl||1);
+ let s=`<line x1="${L}" x2="${W-10}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/><line x1="${L}" x2="${L}" y1="10" y2="${H-B}" stroke="var(--line)"/>`;
+ X.forEach((x,i)=>s+=`<circle cx="${sx(x)}" cy="${sy(Y[i])}" r="4" fill="var(--teal)" fill-opacity=".55"/>`);
+ s+=`<text x="${L+(W-L)/2}" y="${H-6}" text-anchor="middle">${ENAME[xk]}</text><text x="${L-6}" y="14" text-anchor="end">${f(yh,0)}</text><text x="${L-6}" y="${H-B}" text-anchor="end">${f(yl,0)}</text><text x="${L+6}" y="14">${ENAME[yk]}</text><text x="${L}" y="${H-B+16}">${f(xl,0)}</text><text x="${W-10}" y="${H-B+16}" text-anchor="end">${f(xh,0)}</text>`;
+ $('#corSvg').innerHTML=s;const r=pear(X,Y);$('#corTxt').textContent=`Pearson r = ${f(r,2)} · ${Math.abs(r)>.6?'strong':Math.abs(r)>.3?'moderate':'weak or no'} ${r>0?'positive':'negative'} relationship`+(xk===yk?' (a variable always correlates perfectly with itself)':'')});
+['#corX','#corY'].forEach(s=>$(s).addEventListener('input',rCor));edaAll();
+
+/* ---------- missing ---------- */
+const MIS=[[47.2,'Good'],[null,'Fair'],[51.0,null],[45.8,'Good'],[null,'Good'],[49.5,null],[46.9,'Poor'],[50.4,'Good']];
+let mN='median',mC='mode';
+function misDraw(){const rows=MIS.map((r,i)=>[i===2&&$('#misHot').checked?95.0:r[0],r[1]]);
+ const nums=rows.map(r=>r[0]).filter(x=>x!=null),cats=rows.map(r=>r[1]).filter(x=>x!=null);
+ const fillN={mean:mean(nums),median:median(nums),zero:0}[mN],cnt={};cats.forEach(c=>cnt[c]=(cnt[c]||0)+1);const mode=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+ let kept=0;const body=rows.map((r,i)=>{const dropN=mN==='drop'&&r[0]==null,dropC=mC==='drop'&&r[1]==null;const drop=dropN||dropC;if(!drop)kept++;
+  const t=r[0]==null?(drop?'<td class="num nan">NaN</td>':`<td class="num chg">${f(fillN,1)}</td>`):`<td class="num">${f(r[0],1)}</td>`;
+  const c=r[1]==null?(drop?'<td class="nan">NaN</td>':`<td class="chg">${mC==='mode'?mode:'Unknown'}</td>`):`<td>${r[1]}</td>`;
+  return`<tr class="${drop?'dup':''}"><td>RB-0${i+1}</td>${t}${c}</tr>`}).join('');
+ $('#misTbl').innerHTML=`<tr><th>Robot</th><th class="num">Joint temp (°C)</th><th>Lubrication</th></tr>${body}`;
+ const msg={drop:`Dropping rows keeps only <b>${kept} of 8</b> robots. In a real log that can throw away a big share of your data, and the rows you lose may not be random.`,
+  mean:`Mean = ${f(fillN,1)} °C. ${$('#misHot').checked?'<b>The 95 °C robot dragged the mean up</b>, so the filled values look hotter than a typical robot.':'Fine for symmetric data, but easily pulled by extreme values. Tick the hot-robot box to see.'}`,
+  median:`Median = ${f(fillN,1)} °C. ${$('#misHot').checked?'The 95 °C robot <b>barely moves the median</b>. That is why median is the safe default for skewed data or outliers.':'Robust to extreme values. Tick the hot-robot box and compare with the mean.'}`,
+  zero:`<b>0 °C is a fake cold robot!</b> Filling with 0 invents values that never happen and distorts every statistic. Avoid unless 0 truly means "none".`}[mN];
+ const cmsg=mC==='mode'?` Lubrication gaps get the most frequent label, <b>${mode}</b>.`:mC==='unk'?' "Unknown" keeps the gap visible as its own category. Useful when missingness itself is informative.':'';
+ $('#misTxt').innerHTML=msg+cmsg}
+onSeg('#misNum',d=>{mN=d.s;misDraw()});onSeg('#misCat',d=>{mC=d.s;misDraw()});$('#misHot').addEventListener('input',misDraw);misDraw();
+
+/* ---------- scaling ---------- */
+let scM='raw';
+function scDraw(){const A=[+$('#aA').value,+$('#aI').value],B=[+$('#bA').value,+$('#bI').value];
+ $('#aAv').textContent=A[0];$('#bAv').textContent=B[0];$('#aIv').textContent=f(A[1],0);$('#bIv').textContent=f(B[1],0);
+ const tr={raw:p=>p,mm:p=>[(p[0]-20)/40,(p[1]-20000)/80000],z:p=>[(p[0]-40)/12,(p[1]-55000)/20000]}[scM];
+ const a=tr(A),b=tr(B),d0=(a[0]-b[0])**2,d1=(a[1]-b[1])**2,dist=Math.sqrt(d0+d1),pa=d0+d1?d0/(d0+d1)*100:50;const dg=scM==='raw'?0:3;
+ $('#scTbl').innerHTML=`<tr><th></th><th class="num">Age</th><th class="num">Income</th></tr><tr><td>Person A</td><td class="num">${f(a[0],dg)}</td><td class="num">${f(a[1],dg)}</td></tr><tr><td>Person B</td><td class="num">${f(b[0],dg)}</td><td class="num">${f(b[1],dg)}</td></tr>`;
+ $('#scMeter').innerHTML=`<i style="width:${pa}%;background:var(--teal)">${pa>14?'Age '+f(pa,0)+'%':''}</i><i style="width:${100-pa}%;background:var(--acc)">${100-pa>14?'Income '+f(100-pa,0)+'%':''}</i>`;
+ $('#scKpi').innerHTML=`<div><small>Euclidean distance A–B</small><b>${f(dist,dg)}</b></div><div><small>Age gap</small><b>${Math.abs(A[0]-B[0])} yrs</b></div>`;
+ $('#scTxt').innerHTML=scM==='raw'?`With raw values, income contributes <b>${f(100-pa,1)}%</b> of the squared distance, even though A and B differ by ${Math.abs(A[0]-B[0])} years of age. A kNN model would barely notice age.`
+  :`After ${scM==='mm'?'Min-Max':'Z-score'} scaling both features speak on the same scale. Age now contributes <b>${f(pa,0)}%</b>. The default slider values reproduce the slide: A (0.125, 0.125) and B (1.000, 0.138) with Min-Max.`}
+onSeg('#scMode',d=>{scM=d.m;scDraw()});['#aA','#aI','#bA','#bI'].forEach(s=>$(s).addEventListener('input',scDraw));scDraw();
+
+/* ---------- outliers ---------- */
+const OL=[];for(let i=0;i<18;i++){const x=2+i*2.1+R()*1.2;OL.push([x,1.8+0.15*x+randn()*0.35])}
+const OX=30;
+const fit=pts=>{const mx=mean(pts.map(p=>p[0])),my=mean(pts.map(p=>p[1]));let n=0,d=0;pts.forEach(p=>{n+=(p[0]-mx)*(p[1]-my);d+=(p[0]-mx)**2});const m=n/d;return[m,my-m*mx]};
+let olGeom=null;
+const olDraw=chart($('#olSvg'),(W,H)=>{const y=+$('#olY').value,all=[...OL,[OX,y]],ys=all.map(p=>p[1]),q1=quant(ys,.25),q3=quant(ys,.75),iq=q3-q1,isOut=v=>v<q1-1.5*iq||v>q3+1.5*iq;
+ const used=$('#olRm').checked?all.filter(p=>!isOut(p[1])):all,[m,c]=fit(used),[m0,c0]=fit(OL);
+ const L=40,B=36,sx=x=>L+(W-L-12)*x/45,sy=v=>H-B-(H-B-12)*v/22;olGeom={sy,H,B};
+ let s=`<line x1="${L}" x2="${W-12}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/><line x1="${L}" x2="${L}" y1="12" y2="${H-B}" stroke="var(--line)"/>`;
+ [0,5,10,15,20].forEach(t=>s+=`<text x="${L-6}" y="${sy(t)+4}" text-anchor="end">${t}</text>`);[0,10,20,30,40].forEach(t=>s+=`<text x="${sx(t)}" y="${H-B+16}" text-anchor="middle">${t}</text>`);
+ s+=`<text x="${L+(W-L)/2}" y="${H-4}" text-anchor="middle">Payload (kg)</text><text x="${L+6}" y="20">Motor current (A)</text>`;
+ s+=`<line x1="${sx(0)}" y1="${sy(c0)}" x2="${sx(45)}" y2="${sy(c0+m0*45)}" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 5"/>`;
+ s+=`<line x1="${sx(0)}" y1="${sy(c)}" x2="${sx(45)}" y2="${sy(c+m*45)}" stroke="var(--acc)" stroke-width="3"/>`;
+ OL.forEach(p=>s+=`<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="6" fill="var(--teal)"/>`);
+ s+=`<circle id="olPt" cx="${sx(OX)}" cy="${sy(y)}" r="13" fill="var(--acc)" stroke="var(--bg)" stroke-width="3" style="cursor:grab"/>`;
+ $('#olSvg').innerHTML=s;
+ $('#olKpi').innerHTML=`<div><small>Fitted slope (orange line)</small><b>${f(m,3)}</b></div><div><small>True pattern (dashed)</small><b>${f(m0,3)}</b></div>`;
+ $('#olTxt').innerHTML=isOut(y)?($('#olRm').checked?'The orange robot is outside the whiskers, so it was <b>removed</b> before fitting. The line snaps back to the true pattern.':'The orange robot is an <b>outlier</b>, and the fitted line is pulled toward it. Tick "Remove IQR outliers" to compare.'):'The orange robot is inside the whiskers, so the fit follows the true pattern.';
+ const r=boxSVG(ys,$('#olBox').clientWidth||300,$('#olBox').clientHeight||120);$('#olBox').innerHTML=r.s});
+$('#olV').textContent=f(+$('#olY').value,1)+' A';
+['#olY','#olRm'].forEach(s=>$(s).addEventListener('input',()=>{$('#olV').textContent=f(+$('#olY').value,1)+' A';olDraw()}));
+let drag=false;const olSvg=$('#olSvg');
+olSvg.addEventListener('pointerdown',e=>{if(e.target.id==='olPt'){drag=true;olSvg.setPointerCapture(e.pointerId)}});
+olSvg.addEventListener('pointermove',e=>{if(!drag||!olGeom)return;const r=olSvg.getBoundingClientRect(),py=e.clientY-r.top,{H,B}=olGeom,v=Math.max(0,Math.min(22,(H-B-py)/(H-B-12)*22));$('#olY').value=v.toFixed(1);$('#olV').textContent=f(v,1)+' A';olDraw()});
+['pointerup','pointercancel'].forEach(t=>olSvg.addEventListener(t,()=>drag=false));
+const OG=[['Joint temperature = 999.9 °C','err','A servo motor cannot reach 999.9 °C. It is a sensor fault code: set to NaN, then impute.'],
+ ['Vibration = 9 mm/s on a robot 4,000 h past service','real','Worn bearings vibrate. This extreme value is a warning sign of failure. Keep it!'],
+ ['Humidity = 150 %','err','Relative humidity cannot exceed 100 %. Treat as missing.'],
+ ['Payload = 48 kg on a heavy articulated arm','real','Large but within that robot\'s rated capacity. Real data.']];
+$('#olGame').innerHTML=OG.map((g,i)=>`<div class="card"><b>${g[0]}</b><div class="row"><button class="btn ghost" data-i="${i}" data-a="err">Error → remove</button><button class="btn ghost" data-i="${i}" data-a="real">Real → keep</button></div><p class="fb" id="og${i}"></p></div>`).join('');
+$('#olGame').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=OG[b.dataset.i],ok=g[1]===b.dataset.a,p=$('#og'+b.dataset.i);p.className='fb '+(ok?'ok':'no');p.textContent=(ok?'Correct. ':'Think again. ')+g[2]});
+
+/* ---------- encoding ---------- */
+const ENC={color:{v:['Red','Green','Blue','Green','Red'],cats:['Red','Green','Blue'],ord:false,name:'Color'},
+ robot:{v:['SCARA','Cobot','Delta','Articulated','Cobot'],cats:['Articulated','Cobot','Delta','SCARA'],ord:false,name:'Robot type'},
+ lub:{v:['Good','Poor','Fair','Good','Fair'],cats:['Good','Fair','Poor'],ord:true,name:'Lubrication'}};
+let eC='color',eM='label';
+function enDraw(){const d=ENC[eC];let head,rows,msg,cls='note';
+ const lab=eC==='color'?{Red:0,Green:1,Blue:2}:Object.fromEntries([...d.cats].sort().map((c,i)=>[c,i]));
+ if(eM==='onehot'){head=`<th>${d.name}</th>`+d.cats.map(c=>`<th class="num">${d.name}_${c}</th>`).join('');rows=d.v.map(v=>`<tr><td>${v}</td>${d.cats.map(c=>`<td class="num${c===v?' chg':''}">${c===v?1:0}</td>`).join('')}</tr>`).join('');
+  msg=d.ord?`One-hot works, but it <b>throws away the order</b> Good &lt; Fair &lt; Poor and adds ${d.cats.length} columns. Ordinal encoding is the better fit here.`:`One column per category, exactly one 1 per row. No fake order. It adds ${d.cats.length} columns, which matters when a column has hundreds of categories.`;cls+=d.ord?' warn':' good'}
+ else{const map=eM==='ordinal'?(d.ord?{Good:0,Fair:1,Poor:2}:lab):lab;head=`<th>${d.name}</th><th class="num">Code</th>`;rows=d.v.map(v=>`<tr><td>${v}</td><td class="num chg">${map[v]}</td></tr>`).join('');
+  if(eM==='ordinal'&&d.ord){msg='Good = 0, Fair = 1, Poor = 2. Bigger means worse grease, so the numbers carry real meaning. In scikit-learn: <code>OrdinalEncoder(categories=[["Good","Fair","Poor"]])</code>.';cls+=' good'}
+  else if(d.ord){msg=`Codes assigned alphabetically: ${Object.entries(lab).map(([k,v])=>k+' = '+v).join(', ')}. <b>Fair &lt; Good &lt; Poor is the wrong order!</b> Always pass the order explicitly.`;cls+=' bad'}
+  else{const ks=Object.keys(map);msg=`${ks.map(k=>k+' = '+map[k]).join(', ')}. A linear model now believes ${ks[ks.length-1]} &gt; ${ks[0]}, and that the "average" of ${ks[0]} and ${ks[2]} is ${ks[1]}. <b>Nonsense for nominal data</b> (fine for tree models or for encoding the target). Use one-hot instead.`;cls+=' bad'}}
+ $('#enTbl').innerHTML=`<table><tr>${head}</tr>${rows}</table>`;$('#enTxt').className=cls;$('#enTxt').innerHTML=msg}
+onSeg('#enCol',d=>{eC=d.c;enDraw()});onSeg('#enM',d=>{eM=d.m;enDraw()});enDraw();
+
+/* ---------- cleaning ---------- */
+const CDS={g:['Male','male','M',' male ','Female','female','F','Male','FEMALE '],r:['Cobot',' cobot','COBOT','Co-bot','SCARA','scara ','Scara','Cobot','Delta','delta']};
+const CSYN={g:{m:'male',f:'female'},r:{'co-bot':'cobot'}},CTRUE={g:2,r:3};
+let cD='g',cOps=new Set();
+const OPS=[['trim','Trim spaces',s=>s.trim()],['lower','Lowercase',s=>s.toLowerCase()],['map','Map synonyms',s=>CSYN[cD][s]??s],['dedup','Remove duplicate rows',null]];
+function clDraw(){$('#clOps').innerHTML=OPS.map(o=>`<button class="btn ${cOps.has(o[0])?'':'ghost'}" data-o="${o[0]}">${cOps.has(o[0])?'✓ ':''}${o[1]}</button>`).join('')+`<button class="btn ghost" data-o="reset">Reset</button>`;
+ let v=CDS[cD].map(s=>{let x=s;OPS.forEach(o=>{if(o[2]&&cOps.has(o[0]))x=o[2](x)});return x});const raw=CDS[cD];
+ const seen=new Set();$('#clTbl').innerHTML=`<tr><th>Raw</th><th>Cleaned</th></tr>`+raw.map((r,i)=>{const d=cOps.has('dedup')&&seen.has(raw[i]);seen.add(raw[i]);return`<tr class="${d?'dup':''}"><td><code>"${esc(r)}"</code></td><td class="${v[i]!==r?'chg':''}"><code>"${esc(v[i])}"</code></td></tr>`}).join('');
+ const u=new Set(v).size,ok=u===CTRUE[cD];
+ $('#clKpi').innerHTML=`<div><small>Categories the model sees</small><b style="color:${ok?'var(--ok)':'var(--bad)'}">${u}</b></div><div><small>Real categories</small><b>${CTRUE[cD]}</b></div>`;
+ const tips=[];if(!cOps.has('trim'))tips.push('hidden spaces');if(!cOps.has('lower'))tips.push('mixed upper/lower case');if(!cOps.has('map'))tips.push(cD==='g'?'abbreviations (M, F)':'alternative spellings (Co-bot)');
+ $('#clTxt').className='note '+(ok?'good':'warn');$('#clTxt').innerHTML=ok?`Clean! Only the ${CTRUE[cD]} real categories remain.${cOps.has('dedup')?' Note: "Remove duplicate rows" acts on whole records. In a real table, only rows identical in every column are duplicates, so here it is just for show.':''}`:`Still ${u} categories. Remaining problems: ${tips.join(', ')}.`}
+$('#clOps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const o=b.dataset.o;if(o==='reset')cOps.clear();else cOps.has(o)?cOps.delete(o):cOps.add(o);clDraw()});
+onSeg('#clDs',d=>{cD=d.d;cOps.clear();clDraw()});clDraw();
+const UNIT=['12.5 kg','12500 g','27.6 lb','8kg',' 15.0 ','2.2 lbs'];let uDone=false;
+const toKg=s=>{const t=s.trim().toLowerCase(),n=parseFloat(t);return t.endsWith('g')&&!t.endsWith('kg')?n/1000:/lb/.test(t)?n*0.4536:n};
+function unitDraw(){$('#unitTbl').innerHTML=`<tr><th>payload (raw text)</th><th class="num">payload_kg (number)</th></tr>`+UNIT.map(s=>`<tr><td><code>"${esc(s)}"</code></td><td class="num${uDone?' chg':''}">${uDone?f(toKg(s),2):'?'}</td></tr>`).join('')}
+$('#unitBtn').onclick=()=>{uDone=true;unitDraw()};$('#unitReset').onclick=()=>{uDone=false;unitDraw()};unitDraw();
+
+/* ---------- imbalance ---------- */
+function imDraw(){const p=+$('#imP').value,P=p*10,Nn=1000-P;$('#imV').textContent=`${p} % (${P} of 1,000)`;
+ $('#imDots').innerHTML=Array.from({length:100},(_,i)=>`<i class="${i<p?'p':''}"></i>`).join('');
+ const k=(tp,fp,fn,tn)=>{const acc=(tp+tn)/1000,pr=tp+fp?tp/(tp+fp):0,rc=tp/(tp+fn),f1=pr+rc?2*pr*rc/(pr+rc):0;return[['Accuracy',acc],['Precision',pr],['Recall',rc],['F1',f1]].map(x=>`<div><small>${x[0]}</small><b>${f(x[1]*100,0)}%</b></div>`).join('')};
+ $('#imLazy').innerHTML=k(0,0,P,Nn);$('#imGood').innerHTML=k(.8*P,.1*Nn,.2*P,.9*Nn);
+ const ga=(.8*P+.9*Nn)/10;$('#imTxt').innerHTML=`The lazy model scores <b>${f(Nn/10,0)} % accuracy</b> but catches <b>0 of ${P}</b> failing robots. ${Nn/10>ga?`It even beats the useful model's accuracy (${f(ga,0)} %).`:''} Accuracy hides the rare class: judge with precision, recall and F1.`}
+$('#imP').addEventListener('input',imDraw);imDraw();
+
+/* ---------- features ---------- */
+const FS={cols:['House ID','Area (sq.m.)','Bedrooms','Bathrooms','House Age','Distance to BTS (km)','Owner Name','Phone Number','Selling Price'],
+ rows:[['H001',120,3,2,5,0.5,'Somchai','081xxx','4.5 M'],['H002',85,2,1,10,2.0,'Somsri','089xxx','2.8 M'],['H003',200,4,3,2,0.3,'Anan','086xxx','8.2 M'],['H004',100,3,2,15,5.0,'Malee','082xxx','3.1 M'],['H005',150,3,2,3,1.0,'Prasert','084xxx','6.0 M']],
+ good:[0,1,1,1,1,1,0,0],why:['an identifier, no physical meaning','size drives price','useful','useful (often correlated with bedrooms)','older houses sell for less','location, location, location','who owns it does not change its value','a phone number cannot predict price']};
+let fsKeep=Array(8).fill(1);
+function fsDraw(chk){$('#fsTbl').innerHTML=`<tr>${FS.cols.map((c,j)=>j===8?`<th class="hl">${c}<br><span class="tag t">label</span></th>`:`<th><button class="chip ${fsKeep[j]?'sel':''}" data-j="${j}" style="min-height:40px;padding:4px 10px;font-size:13px${fsKeep[j]?'':';text-decoration:line-through;opacity:.6'}">${c}</button></th>`).join('')}</tr>`+
+ FS.rows.map(r=>`<tr>${r.map((x,j)=>`<td class="${j===8?'hl':''}" style="${j<8&&!fsKeep[j]?'opacity:.35':''}">${x}</td>`).join('')}</tr>`).join('');
+ if(chk){const wrong=fsKeep.map((k,j)=>k!==FS.good[j]?j:-1).filter(j=>j>=0);
+  $('#fsTxt').className='note '+(wrong.length?'warn':'good');$('#fsTxt').innerHTML=wrong.length?`Check again: ${wrong.map(j=>`<b>${FS.cols[j]}</b> (${FS.good[j]?'keep':'drop'}: ${FS.why[j]})`).join('; ')}.`:'Perfect. House ID, Owner Name and Phone Number are not relevant to price. Selling Price is the label, never an input feature.'}}
+$('#fsTbl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fsKeep[b.dataset.j]^=1;fsDraw()});
+$('#fsCheck').onclick=()=>fsDraw(true);$('#fsReset').onclick=()=>{fsKeep=Array(8).fill(1);$('#fsTxt').className='note';$('#fsTxt').textContent='Columns in teal are kept; crossed-out columns are dropped.';fsDraw()};fsDraw();
+
+/* ---------- leakage ---------- */
+const LK=[44,47,52,49,58,46,51,45,63,71];
+const lkBase=()=>LK.map((v,i)=>`<span class="${i<8?'tr':'te'}">${v}</span>`).join('');$('#lkCells').innerHTML=lkBase();
+function lk(right){const used=right?LK.slice(0,8):LK,m=mean(used),s=sd(used);
+ $$('#lkCells span').forEach((c,i)=>{c.className=(i<8?'tr':'te')+(i<8||!right?(i>=8?' leak':' use'):'')});
+ const zt=LK.slice(8).map(v=>(v-m)/s);
+ $('#lkKpi').innerHTML=`<div><small>Scaler mean μ</small><b>${f(m,1)}</b></div><div><small>Scaler std σ</small><b>${f(s,2)}</b></div><div><small>Test z-scores</small><b>${zt.map(z=>f(z,2)).join(', ')}</b></div>`;
+ $('#lkTxt').className='note '+(right?'good':'bad');
+ $('#lkTxt').innerHTML=right?'The scaler learned μ and σ from the <b>8 training readings only</b>. The two hot test robots look unusual (large z-scores), exactly as brand-new data would.':'The scaler <b>saw the two test readings</b> (red). They pulled μ and σ up, so the hot test robots now look less unusual. Information from the "exam" leaked into "studying", and your score will be optimistic.'}
+$('#lkWrong').onclick=()=>lk(false);$('#lkRight').onclick=()=>lk(true);
+const LG=[['Hours since last maintenance','yes','Known from the maintenance log right now.'],['Downtime minutes in the next 24 h','no','Only known after the failure happens. Using it gives a "perfect" model that collapses in real use.'],['Current vibration reading','yes','Measured now by the sensor.'],['Repair ticket opened today after the breakdown','no','Created because of the failure. It describes the answer itself.']];
+$('#lkGame').innerHTML=LG.map((g,i)=>`<div class="card"><b>${g[0]}</b><div class="row"><button class="btn ghost" data-i="${i}" data-a="yes">Safe feature</button><button class="btn ghost" data-i="${i}" data-a="no">Leakage</button></div><p class="fb" id="lg${i}"></p></div>`).join('');
+$('#lkGame').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=LG[b.dataset.i],ok=g[1]===b.dataset.a,p=$('#lg'+b.dataset.i);p.className='fb '+(ok?'ok':'no');p.textContent=(ok?'Correct. ':'Not quite. ')+g[2]});
+
+/* ---------- pipeline lab ---------- */
+const RAW=[['RB-01','Articulated','Good',52.1,2.1,'25 kg',0],['RB-02',' cobot','Fair',47.3,null,'8',0],['RB-03','SCARA','Poor',999.9,4.8,'5',1],['RB-04','Delta','Good',44.0,1.6,'2 kg',0],['RB-05','Articulated',null,58.4,3.9,'40',1],
+ ['RB-02',' cobot','Fair',47.3,null,'8',0],['RB-06','COBOT','Good',46.2,1.9,'12kg',0],['RB-07','Articulated','Fair',55.0,2.8,null,0],['RB-08','scara','Good',45.5,1.7,'6',0],['RB-09','Delta','Poor',50.3,5.6,'3',1]];
+const TEST=['RB-06','RB-09'],TYPES=['Articulated','Cobot','Delta','SCARA'],TMAP={articulated:'Articulated',cobot:'Cobot',delta:'Delta',scara:'SCARA'},NUMC=['temp','vib','payload'];
+const toRow=r=>({id:r[0],type:r[1],lub:r[2],temp:r[3],vib:r[4],payload:r[5],fail:r[6]});
+const S=[];
+{const raw=RAW.map(toRow);
+ S.push({rows:raw.map((r,i)=>({...r,_c:{},_dup:i===5,_bad:{type:r.type!==r.type.trim()||!TYPES.includes(r.type),temp:r.temp>150,payload:typeof r.payload==='string'&&/kg/.test(r.payload)}})),cols:['id','type','lub','temp','vib','payload','fail'],
+  note:'<b>Raw log, 10 rows.</b> Spot the problems: a duplicated record (RB-02 twice), messy labels (" cobot", "COBOT", "scara"), units inside numbers ("25 kg"), a sensor fault (999.9 °C), and missing values (NaN).',code:'df = pd.read_csv("robofleet_raw.csv")\ndf.info()          # dtypes + non-null counts\ndf.describe()      # min / max reveal 999.9\ndf.isna().sum()    # missing per column'});
+ const seen=new Set(),cl=[];raw.forEach(r=>{const k=JSON.stringify(r);if(seen.has(k))return;seen.add(k);const n={...r,_c:{}};
+  const t=TMAP[r.type.trim().toLowerCase()];if(t!==r.type){n.type=t;n._c.type=1}
+  if(r.payload!=null){const p=parseFloat(String(r.payload).replace('kg',''));if(String(p)!==r.payload){n._c.payload=1}n.payload=p}
+  if(r.temp>150){n.temp=null;n._c.temp=1}cl.push(n)});
+ S.push({rows:cl,cols:S[0].cols,note:'<b>Clean (rule-based, safe before splitting).</b> Removed 1 duplicate, standardized robot types, stripped "kg" and converted payload to numbers, and turned the impossible 999.9 °C into NaN. Nothing here is learned from data, so it cannot leak.',
+  code:'df = df.drop_duplicates()\ndf["type"] = df["type"].str.strip().str.lower().map(type_map)\ndf["payload"] = pd.to_numeric(df["payload"].str.replace("kg", ""), errors="coerce")\ndf.loc[~df["temp"].between(-20, 150), "temp"] = np.nan'});
+ const sp=[...cl.filter(r=>!TEST.includes(r.id)),...cl.filter(r=>TEST.includes(r.id))].map(r=>({...r,_c:{},set:TEST.includes(r.id)?'test':'train'}));
+ S.push({rows:sp,cols:['set',...S[0].cols],note:'<b>Split (stratified).</b> 7 rows train, 2 rows test (orange). Both sets keep failures in them. From now on, every statistic is learned from the <b>train rows only</b>.',
+  code:'X = df.drop(columns=["id", "fail"]); y = df["fail"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.2, stratify=y, random_state=42)'});
+ const tr=sp.filter(r=>r.set==='train'),med={};NUMC.forEach(c=>med[c]=median(tr.map(r=>r[c]).filter(v=>v!=null)));
+ const cnt={};tr.forEach(r=>r.lub&&(cnt[r.lub]=(cnt[r.lub]||0)+1));const mode=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+ const im=sp.map(r=>{const n={...r,_c:{}};NUMC.forEach(c=>{if(n[c]==null){n[c]=med[c];n._c[c]=1}});if(!n.lub){n.lub=mode;n._c.lub=1}return n});
+ S.push({rows:im,cols:S[2].cols,note:`<b>Impute (fit on train).</b> Medians learned from the 7 train rows: temp = ${f(med.temp,2)}, vib = ${f(med.vib,2)}, payload = ${f(med.payload,1)}. Most frequent lubrication = ${mode}. Green cells were filled, in train <i>and</i> test, using these train-only values.`,
+  code:'num_imp = SimpleImputer(strategy="median").fit(X_train[num_cols])\nX_train[num_cols] = num_imp.transform(X_train[num_cols])\nX_test[num_cols]  = num_imp.transform(X_test[num_cols])\nnum_imp.statistics_   # the learned medians'});
+ const LUB={Good:0,Fair:1,Poor:2};const en=im.map(r=>{const n={...r,_c:{}};TYPES.forEach(t=>{n['type_'+t]=r.type===t?1:0;n._c['type_'+t]=1});n.lub=LUB[r.lub];n._c.lub=1;return n});
+ const ecols=['set','id',...NUMC,...TYPES.map(t=>'type_'+t),'lub','fail'];
+ S.push({rows:en,cols:ecols,note:'<b>Encode (fit on train).</b> Robot type is nominal, so it becomes 4 one-hot columns. Lubrication is ordinal: Good = 0, Fair = 1, Poor = 2. Every value is now a number.',
+  code:'OneHotEncoder(handle_unknown="ignore").fit(X_train[["type"]])\nOrdinalEncoder(categories=[["Good","Fair","Poor"]]).fit(X_train[["lub"]])'});
+ const trE=en.filter(r=>r.set==='train'),mu={},sg={};NUMC.forEach(c=>{const a=trE.map(r=>r[c]);mu[c]=mean(a);sg[c]=sd(a)});
+ const sc=en.map(r=>{const n={...r,_c:{}};NUMC.forEach(c=>{n[c]=(r[c]-mu[c])/sg[c];n._c[c]=1});return n});
+ S.push({rows:sc,cols:ecols,note:`<b>Scale (fit on train).</b> Z-score with train μ / σ: temp ${f(mu.temp,1)} / ${f(sg.temp,2)}, vib ${f(mu.vib,2)} / ${f(sg.vib,2)}, payload ${f(mu.payload,1)} / ${f(sg.payload,1)}. Train columns now have mean 0 and std 1; test rows are close but not exact. That is correct! <b>Model-ready.</b>`,
+  code:'scaler = StandardScaler().fit(X_train[num_cols])   # learn mu, sigma\nX_train[num_cols] = scaler.transform(X_train[num_cols])\nX_test[num_cols]  = scaler.transform(X_test[num_cols])'})}
+let pStage=0;const HEAD={id:'id',type:'type',lub:'lubrication',temp:'joint temp',vib:'vibration',payload:'payload',fail:'fail (label)',set:'set'};
+function cell(r,c){const v=r[c];if(c==='set')return`<td><span class="tag ${v==='test'?'t':''}">${v}</span></td>`;
+ const cls=[];if(r._c[c])cls.push('chg');if(r._bad&&r._bad[c])cls.push('bad');if(v==null)cls.push('nan');
+ const isN=typeof v==='number';if(isN)cls.push('num');
+ const txt=v==null?'NaN':isN?(Number.isInteger(v)&&(c==='fail'||c.startsWith('type_')||c==='lub')?v:f(v,pStage>=5&&NUMC.includes(c)?2:1)):`"${esc(v)}"`;
+ return`<td class="${cls.join(' ')}">${c==='id'?esc(v):typeof v==='string'?`<code>${txt}</code>`:txt}</td>`}
+function renderPipe(){const s=S[pStage];
+ $('#pTbl').innerHTML=`<table><tr>${s.cols.map(c=>`<th class="${NUMC.includes(c)||c.startsWith('type_')?'num':''}">${HEAD[c]||c.replace('type_','type: ')}</th>`).join('')}</tr>${s.rows.map(r=>`<tr class="${r._dup?'dup':''}${r.set==='test'?' test':''}">${s.cols.map(c=>cell(r,c)).join('')}</tr>`).join('')}</table>`;
+ $('#pNote').innerHTML=s.note;$('#pCode').textContent=s.code;$('#pStage').textContent=pStage?`Station ${pStage} of 5 · ${ST[pStage-1][0]}`:'Raw data';
+ $$('#pipeLine .st').forEach((b,i)=>b.classList.toggle('on',i===pStage-1));$('#pPrev').disabled=pStage===0;$('#pNext').textContent=pStage===5?'Start over ↺':'Next station →'}
+$('#pNext').onclick=()=>{pStage=pStage===5?0:pStage+1;renderPipe()};$('#pPrev').onclick=()=>{if(pStage>0)pStage--;renderPipe()};
+$('#pipeLine').addEventListener('click',e=>{const b=e.target.closest('.st');if(b){pStage=+b.dataset.i+1;renderPipe()}});renderPipe();
+
+/* ---------- quiz ---------- */
+const QZ=[
+ ['In machine learning, what does the computer receive in order to produce rules?',['Rules + data','Data + answers (labels)','Only answers','Only rules'],1,'ML: Data + Answers → Rules. Traditional programming: Rules + Data → Answers.'],
+ ['Predicting a servo motor\'s remaining useful life in hours is…',['Classification','Clustering','Regression','Reinforcement learning'],2,'The output is a continuous number, so it is regression.'],
+ ['"Lubrication: Good / Fair / Poor" is which type of data?',['Numerical','Ordinal','Nominal categorical','Unstructured'],1,'Categories with a natural order are ordinal.'],
+ ['Which imputation is safest for a skewed numeric column with extreme values?',['Mean','Median','Fill with 0','Drop the column'],1,'The median is not pulled by extreme values.'],
+ ['A robot 4,000 h past service shows vibration far above the box-plot whisker. What should you do first?',['Delete it: outliers are errors','Check if it is physically possible and related to the target','Replace it with the mean','Scale it to 1'],1,'Extreme but real values can be the failure signal. Remove only impossible values.'],
+ ['Best encoding for "robot manufacturer" in a linear model?',['Label encoding 0, 1, 2, 3','One-hot encoding','Min-Max scaling','Ordinal encoding (alphabetical)'],1,'Nominal data has no order; one-hot avoids a fake ranking.'],
+ ['Which transformation gives mean 0 and standard deviation 1?',['Min-Max normalization','Standardization (Z-score)','One-hot encoding','Log transform'],1,'z = (x − μ) / σ.'],
+ ['Why scale features before kNN?',['To remove missing values','So large-range features don\'t dominate the distance','To encode categories','To balance classes'],1,'Distance-based methods are dominated by features with big numbers.'],
+ ['Which order avoids data leakage?',['Scale all data, then split','Split, fit scaler on train, transform both','Split, fit scaler on test, transform train','Fit scaler on train + test, then split'],1,'Fit on the training set only, then transform both sets.'],
+ ['98 % of robots never fail. A model always predicts "no failure". What is true?',['Accuracy 98 % so the model is great','Recall for failures is 0 %','Precision is 98 %','It is overfitting'],1,'It catches none of the failures. Judge with precision, recall and F1.'],
+ ['"Male", "male", "M", " male " in one column cause…',['Data leakage','False extra categories (dirty data)','Class imbalance','Scaling problems'],1,'Standardize labels so the model sees one category.'],
+ ['Which column should NOT be a feature for predicting robot failure tomorrow?',['Hours since maintenance','Joint temperature now','Downtime minutes in the next 24 h','Lubrication status'],2,'It comes from the future: target leakage.']];
+let qa={};
+function qzDraw(){$('#qz').innerHTML=QZ.map((q,i)=>`<div class="card q"><b>${i+1}. ${q[0]}</b><div class="opts">${q[1].map((o,j)=>`<button data-q="${i}" data-o="${j}" class="${qa[i]!=null?(j===q[2]?'right':j===qa[i]?'wrong':''):''}" ${qa[i]!=null?'disabled':''}>${o}</button>`).join('')}</div>${qa[i]!=null?`<p class="why">${qa[i]===q[2]?'Correct. ':'Not quite. '}${q[3]}</p>`:''}</div>`).join('');
+ const sc=Object.entries(qa).filter(([i,a])=>QZ[i][2]===a).length;$('#qzScore').textContent=`${sc} / ${QZ.length}`;$('#qzDone').textContent=Object.keys(qa).length}
+$('#qz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;qa[b.dataset.q]=+b.dataset.o;const y=scrollY;qzDraw();scrollTo(0,y)});
+$('#qzReset').onclick=()=>{qa={};qzDraw()};qzDraw();
+
+show();
+}
+</script>
+<script src="codelab.js"></script>
+<script src="../analytics.js"></script>
+</body>
+</html>
