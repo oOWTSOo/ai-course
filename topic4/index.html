@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic 4 Evaluation and Learning Curve</title>
+<meta name="claude:search" content="Interactive lesson on evaluating classifiers: k-fold cross-validation, confusion matrix, precision, recall, F1-score, decision threshold and learning curves. Students drag sliders, play sorting games, practise metrics by hand, run a code lab cell by cell and take a 12-question quiz. English and Thai, teal and orange.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Same look as the Topic 3 page. Topic 4 additions are at the end of this block. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e4eef0);--mut:light-dark(#56636b,#97aaaf);
+--teal:light-dark(#0b5d63,#4cc3c9);--tealbg:light-dark(#e3f1f1,#11292c);--deep:light-dark(#0b5d63,#0a3438);
+--acc:light-dark(#d9480f,#ff8a3d);--accbg:light-dark(#fff0e6,#35210f);
+--bad:light-dark(#c2255c,#ff7aa2);--badbg:light-dark(#fde8ef,#3b1424);
+--ok:light-dark(#2b8a3e,#69db7c);--okbg:light-dark(#e7f6ea,#12301b);
+--line:light-dark(#d3dee0,#26393d);--card:light-dark(#f3f8f8,#121f23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+html[data-lang=th] body{font-family:"IBM Plex Sans Thai",Inter,system-ui,sans-serif;line-height:1.65}
+html[data-lang=th] .en,html[data-lang=en] .th{display:none}
+h1,h2,h3{font-family:"Space Grotesk","IBM Plex Sans Thai",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+html[data-lang=th] h1,html[data-lang=th] h2,html[data-lang=th] h3{line-height:1.3}
+h1{font-size:clamp(28px,4.4vw,46px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:20px;margin-top:1.4em}
+p{margin:.5em 0 1em;max-width:70ch}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0}
+pre code{overflow-wrap:normal;white-space:pre}
+
+/* header */
+.top{background:var(--deep);color:#fff;padding:22px max(4vw,16px) 0}
+.toprow{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.toprow>div:first-child{flex:1}
+.top .meta{font-size:14px;opacity:.85;margin:0 0 4px}
+.top h1{color:#fff;margin:0}
+.lang{display:inline-flex;flex:none;border:2px solid #fff;border-radius:999px;overflow:hidden}
+.lang button{min-height:40px;padding:6px 16px;border:0;background:transparent;color:#fff;font-weight:600;cursor:pointer}
+.lang button.on{background:#fff;color:#0b5d63}
+.usebtn{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border-radius:999px;background:#ff8a3d;color:#14161a;font-weight:600;text-decoration:none}
+.usebtn[hidden]{display:none}
+.prog{display:flex;align-items:center;gap:10px;font-size:14px;padding:12px 0 16px}
+.prog .bar{flex:1;max-width:320px;height:8px;border-radius:8px;background:rgba(255,255,255,.2);overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:#ff8a3d;transition:width .4s}
+
+/* shell */
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1400px;margin:0 auto}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:18px 10px 30px 14px;border-right:1px solid var(--line)}
+nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:10px;text-decoration:none;font-size:15px;color:var(--mut)}
+nav a .n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;border:1.5px solid var(--line)}
+nav a.seen .n{background:var(--tealbg);border-color:var(--teal);color:var(--teal)}
+nav a.on{background:var(--tealbg);color:var(--ink);font-weight:600}
+nav a.on .n{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+nav .grp{font-size:13px;color:var(--mut);margin:14px 10px 4px}
+main{padding:clamp(20px,3.5vw,48px) clamp(16px,4vw,56px) 60px}
+section{display:none;max-width:1080px}section.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.lead{font-size:18px;color:var(--mut)}
+.slide{font-size:13px;color:var(--mut);margin:0 0 6px}
+@media(max-width:900px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ nav{position:sticky;top:0;z-index:5;max-height:none;display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line);background:var(--bg);scrollbar-width:none}
+ nav a{flex:none;white-space:nowrap}nav .grp{display:none}
+}
+
+/* building blocks */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.two{display:grid;gap:22px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h3{margin-top:0}
+.card ul{margin:0;padding-left:20px}
+.note{border-radius:12px;padding:12px 16px;margin:14px 0;background:var(--tealbg)}
+.note.warn{background:var(--accbg)}.note.bad{background:var(--badbg)}.note.good{background:var(--okbg)}
+.note b.h{display:block;margin-bottom:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--teal);background:var(--teal);color:var(--bg);font-weight:600;cursor:pointer;touch-action:manipulation}
+.btn.ghost{background:transparent;color:var(--teal)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--teal);border-radius:10px;overflow:hidden}
+.seg button{min-height:42px;padding:6px 14px;border:0;background:transparent;color:var(--teal);font-weight:600;cursor:pointer;touch-action:manipulation}
+.seg button+button{border-left:1.5px solid var(--teal)}
+.seg button.on{background:var(--teal);color:var(--bg)}
+label.ctl{display:grid;gap:2px;font-size:14px;color:var(--mut);min-width:180px;flex:1}
+label.ctl b{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+input[type=number]{font:inherit;font-size:16px;width:5em;min-height:44px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl{border:1px solid var(--line);border-radius:12px;overflow-x:auto;background:var(--bg)}
+tr.hl td{background:var(--accbg)}
+td.chg{background:var(--okbg);font-weight:600}
+.tag{display:inline-block;padding:1px 8px;border-radius:20px;font-size:12px;font-weight:600;background:var(--tealbg);color:var(--teal)}
+.tag.t{background:var(--accbg);color:var(--acc)}
+.cls{display:inline-block;padding:1px 9px;border-radius:20px;font-size:13px;font-weight:700;white-space:nowrap}
+.cls.f{background:var(--badbg);color:var(--bad)}.cls.o{background:var(--tealbg);color:var(--teal)}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.t{min-height:420px}.fig.s{min-height:240px}
+svg text{fill:var(--mut);font:12px Inter,"IBM Plex Sans Thai",sans-serif}
+.formula{font:600 18px/1.4 "Space Grotesk",sans-serif;padding:10px 0}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:10px;margin:12px 0}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.kpi small{display:block;color:var(--mut);font-size:13px}
+.kpi b{font:700 clamp(22px,3vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big{font:700 clamp(26px,3.4vw,34px)/1.2 "Space Grotesk",sans-serif}
+.bars .r{display:grid;grid-template-columns:minmax(7em,15em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.bars .tr{height:16px;border-radius:5px;background:var(--line);overflow:hidden}
+.bars .tr i{display:block;height:100%;background:var(--teal);transition:width .3s}
+.bars .tr i.a{background:var(--acc)}.bars .tr i.b{background:var(--bad)}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:6px 0}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.treeT{font:13.5px/1.9 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+.treeT span.off{opacity:.4}.treeT span.on{background:var(--accbg);font-weight:700;border-radius:4px}
+
+/* conveyor picture */
+.line{position:relative;padding:8px 0 0;margin:6px 0 4px}
+.stations{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.4vw,14px);position:relative;z-index:1}
+.st{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;background:var(--card);color:var(--ink);border-radius:14px;padding:clamp(8px,1.4vw,14px);border:2px solid var(--line);text-align:left;cursor:pointer;min-height:44px;transition:transform .2s,border-color .2s}
+.st .no{display:grid;place-items:center;width:clamp(28px,3.4vw,40px);height:clamp(28px,3.4vw,40px);border-radius:50%;background:var(--teal);color:var(--bg);font:700 clamp(15px,1.8vw,20px) "Space Grotesk",sans-serif}
+.st b{display:block;font:700 clamp(14px,1.8vw,20px)/1.2 "Space Grotesk","IBM Plex Sans Thai",sans-serif;margin-top:6px}
+.st small{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+.st:hover{border-color:var(--acc);transform:translateY(-4px)}
+.belt{position:relative;height:46px;margin-top:10px;border-radius:12px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 18px,rgba(0,0,0,.18) 18px 36px),#123a3e;animation:belt 1.2s linear infinite;overflow:hidden}
+@keyframes belt{to{background-position:36px 0}}
+.pk{position:absolute;top:9px;left:-40px;width:28px;height:28px;border-radius:50%;animation:ride 7s linear infinite;background:#ff8a3d}
+.pk.f{animation-name:rideF}
+@keyframes ride{0%{left:-40px;background:#c9d3d5}50%{background:#c9d3d5}62%{background:#4cc3c9}100%{left:calc(100% + 10px);background:#4cc3c9}}
+@keyframes rideF{0%{left:-40px;background:#c9d3d5}50%{background:#c9d3d5}62%{background:#ff7aa2}100%{left:calc(100% + 10px);background:#ff7aa2}}
+@media(max-width:600px){.st small{display:none}.st{align-items:center;text-align:center}}
+@media(prefers-reduced-motion:reduce){.belt,.pk,section.on{animation:none}.pk{display:none}}
+
+/* games */
+.pool{display:flex;flex-wrap:wrap;gap:8px;min-height:50px;margin:10px 0}
+.chip{min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);text-align:left;cursor:pointer;font-size:15px;touch-action:manipulation;max-width:100%}
+.chip.sel{border-color:var(--acc);background:var(--accbg);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.chip.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.buckets{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.bucket{border:2px dashed var(--teal);border-radius:14px;padding:12px;min-height:110px;cursor:pointer;background:var(--tealbg)}
+.bucket b{display:block;font-family:"Space Grotesk","IBM Plex Sans Thai",sans-serif;font-size:17px}
+.bucket small{display:block;color:var(--mut);font-size:13px;margin-bottom:6px}
+.bucket .in{display:flex;flex-wrap:wrap;gap:6px}
+.bucket .in span{font-size:13px;padding:4px 10px;border-radius:10px;background:var(--okbg);color:var(--ok);font-weight:600}
+.fb{min-height:1.6em;font-weight:600}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.steps{display:flex;flex-wrap:wrap;gap:8px}
+.steps div{flex:1 1 140px;min-height:64px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:8px 12px}
+.steps div b{display:block;font-family:"Space Grotesk","IBM Plex Sans Thai",sans-serif}
+.steps div.on{border-color:var(--acc);background:var(--accbg)}
+.q{margin:0 0 18px}
+.q .opts{display:grid;gap:8px;margin-top:8px}
+.q .opts button{min-height:46px;text-align:left;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer}
+.q .opts button.right{border-color:var(--ok);background:var(--okbg)}
+.q .opts button.wrong{border-color:var(--bad);background:var(--badbg)}
+.q .why{font-size:15px;color:var(--mut);margin-top:6px}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:40px;padding-top:18px;border-top:1px solid var(--line)}
+.pager a{display:flex;flex-direction:column;min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);text-decoration:none;max-width:48%}
+.pager a small{color:var(--mut);font-size:13px}.pager a.nx{text-align:right;margin-left:auto}
+.mods{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-top:10px}
+.mods a{display:block;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);text-decoration:none;background:var(--bg)}
+.mods a b{font-family:"Space Grotesk","IBM Plex Sans Thai",sans-serif;font-size:17px}
+.mods a small{display:block;color:var(--mut);font-size:14px}
+.mods a.seen{border-color:var(--teal)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}
+.flow .bx{flex:1 1 150px;border-radius:12px;padding:10px 14px;background:var(--card);border:1.5px solid var(--line)}
+.flow .bx small{display:block;color:var(--mut);font-size:13px}
+.flow .bx.eng{background:var(--teal);color:var(--bg);border-color:var(--teal)}.flow .bx.eng small{color:inherit;opacity:.85}
+.flow .bx.out{border-color:var(--acc);background:var(--accbg)}
+.flow .op{font:700 22px "Space Grotesk",sans-serif;color:var(--mut)}
+.pie{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;max-width:520px}
+.pie i{aspect-ratio:1;border-radius:3px;background:var(--teal);opacity:.35}
+.pie i.p{background:var(--bad);opacity:1}
+
+/* code lab */
+.cell{border:1px solid var(--line);border-radius:14px;margin:16px 0;padding:14px 16px;background:var(--bg)}
+.ch{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ch b{font-family:"Space Grotesk","IBM Plex Sans Thai",sans-serif;font-size:18px}
+.exn{font:600 13px ui-monospace,Menlo,monospace;color:var(--mut);min-width:38px}
+.nbref{margin-left:auto;font-size:12px;color:var(--mut)}
+.why{font-size:15px;margin:6px 0 8px;max-width:none}
+.prm{background:var(--accbg);border-radius:12px;padding:8px 12px;margin:8px 0}
+.cw{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:start}
+.run{width:44px;height:44px;border-radius:50%;border:0;background:var(--teal);color:var(--bg);font-size:16px;cursor:pointer;touch-action:manipulation}
+pre.code{background:#10272a;border:0;color:#e4eef0;font-size:13.5px}
+pre.code code{font-size:13.5px}
+pre.code .s{color:#ffb37a}pre.code .c{color:#8fb0b3;font-style:italic}pre.code .k{color:#7fd6dc;font-weight:600}pre.code .n{color:#ffd479}
+pre.code mark{background:#ff8a3d;color:#14161a;border-radius:4px;padding:0 3px;font-weight:700}
+details.full summary{cursor:pointer;font-size:14px;color:var(--teal);font-weight:600;padding:6px 0;min-height:32px}
+.out{margin:10px 0 0 52px}
+.otag{font:600 12px ui-monospace,Menlo,monospace;color:var(--acc);margin-bottom:4px}
+pre.o{font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;margin:0 0 8px;max-height:460px}
+.look{font-size:15px;background:var(--tealbg);padding:8px 12px;border-radius:10px;margin:8px 0 0;max-width:none}.look.bad{background:var(--badbg)}
+.dfw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:6px 0 8px;background:var(--bg)}
+table.df{font:13px ui-monospace,Menlo,Consolas,monospace;width:auto}
+table.df th,table.df td{padding:4px 10px;border-bottom:1px solid var(--line)}
+table.df th{color:var(--ink);font-weight:700;font-size:12px}
+table.df td.r{text-align:right}table.df td.na{color:var(--bad)}
+.plotw{overflow-x:auto}
+svg.plot{width:100%;max-width:760px;height:auto;display:block;margin:8px 0;background:#fff;border-radius:8px;border:1px solid var(--line)}
+svg.plot.wide{max-width:none;min-width:900px}
+svg.plot text{fill:#333;font:11px Inter,sans-serif;stroke:none}svg.plot .tt{font-weight:700;font-size:12px}
+svg.plot .ax{stroke:#333;stroke-width:1}
+.flash{animation:flash .9s ease}@keyframes flash{from{box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 45%,transparent);border-radius:10px}to{box-shadow:none}}
+.cltool{padding:4px 0}
+@media(max-width:600px){.out{margin-left:0}.cw{grid-template-columns:minmax(0,1fr)}.run{width:100%;border-radius:10px}table{font-size:13px}.bars .r{grid-template-columns:minmax(6em,9em) minmax(0,1fr) 3em}.lang button{padding:6px 12px}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}}
+footer{font-size:13px;color:var(--mut);padding:20px max(4vw,16px);border-top:1px solid var(--line)}
+
+/* Topic 4 additions */
+.pk.ok{background:#4cc3c9}.pk{animation-name:ride4}.pk.hit{animation-name:ride4h}.pk.miss{animation-name:ride4m}
+@keyframes ride4{0%{left:-40px;background:#c9d3d5}50%{background:#c9d3d5}62%{background:#4cc3c9}100%{left:calc(100% + 10px);background:#4cc3c9}}
+@keyframes ride4h{0%{left:-40px;background:#c9d3d5}50%{background:#c9d3d5}62%{background:#69db7c}100%{left:calc(100% + 10px);background:#69db7c}}
+@keyframes ride4m{0%{left:-40px;background:#c9d3d5}50%{background:#c9d3d5}62%{background:#ff7aa2}100%{left:calc(100% + 10px);background:#ff7aa2}}
+.btn:disabled{opacity:.45;cursor:default}
+.sq{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+.sq.lock{background:repeating-linear-gradient(45deg,var(--mut) 0 3px,transparent 3px 6px);border:1px solid var(--mut)}
+.pick{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.pick button{text-align:left;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);cursor:pointer}
+.pick button.on{border-color:var(--acc);background:var(--accbg)}
+.pick b{display:block;font:700 17px/1.3 "Space Grotesk","IBM Plex Sans Thai",sans-serif;margin-bottom:6px}
+.pick span{display:flex;justify-content:space-between;color:var(--mut);font-size:14px}
+.pick em{font:700 18px "Space Grotesk",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.cmx{display:grid;grid-template-columns:minmax(64px,.7fr) repeat(2,minmax(0,1fr));gap:6px;max-width:460px;margin:8px 0}
+.cmh{font-size:13px;font-weight:600;color:var(--mut);text-align:center;align-self:end;padding:2px}
+.cmh.s{align-self:center;text-align:right}
+.cmc{display:grid;place-content:center;text-align:center;min-height:92px;border:3px solid transparent;border-radius:12px;padding:6px}
+.cmc b{font:700 clamp(24px,4vw,34px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.cmc small{font-size:13px;font-weight:600}
+.cmc.g{background:var(--okbg);color:var(--ok)}.cmc.w{background:var(--accbg);color:var(--acc)}.cmc.b{background:var(--badbg);color:var(--bad)}
+.cmc.hl{border-color:currentColor}button.cmc{cursor:pointer}
+.folds{display:grid;gap:6px;margin:12px 0}
+.frow{display:grid;grid-template-columns:5em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px}
+.frow>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.frow i{display:grid;place-items:center;height:34px;border-radius:6px;background:var(--line);font-style:normal;font-size:13px;font-weight:600;color:var(--bg);overflow:hidden}
+.frow i.t{background:var(--teal)}.frow i.v{background:var(--acc)}
+.frow.off{opacity:.55}.frow b{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.frow{grid-template-columns:4.2em minmax(0,1fr) 3em;gap:6px}.frow i{font-size:0;height:26px}}
+.bars.wide .r{grid-template-columns:minmax(8em,14em) minmax(0,1fr) 5em}.bars.wide .tr{height:24px}
+.bars .r small{display:block;color:var(--mut);font-size:13px}
+.bars .tr i.n{background:var(--mut);opacity:.5}
+.hwb{color:var(--acc);font-weight:600;border:1.5px dashed var(--acc);border-radius:6px;padding:1px 10px;font-size:13px}
+.fx{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin:8px 0;padding:12px 16px;text-align:left;border-radius:12px;border:2px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.fx b{font:700 26px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}.fx.on{border-color:var(--acc);background:var(--accbg)}
+.ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ans label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.ans input{font:600 18px Inter,sans-serif;width:100%;min-height:46px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.ans input.ok{border-color:var(--ok);background:var(--okbg)}.ans input.no{border-color:var(--bad);background:var(--badbg)}
+.cellb{min-width:52px;min-height:40px;padding:4px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-variant-numeric:tabular-nums}
+.cellb.on{border-color:var(--acc);background:var(--accbg);font-weight:700}
+.ord{margin:0;padding-left:1.6em}.ord li{padding:4px 0;font-weight:600}.ord:empty{display:none}
+#tucode,#tdcode{color:var(--acc)}
+@media(max-width:600px){.bars.wide .r{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:12px 0}.bars.wide .r>:nth-child(2){grid-column:1/-1;grid-row:2}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="toprow"><div>
+  <p class="meta"><a href="../" style="color:inherit"><span class="en">← All topics</span><span class="th">← ทุกหัวข้อ</span></a> · <span class="en">010243418 Artificial Intelligence · Production and Robotics Engineering, KMUTNB</span><span class="th">010243418 ปัญญาประดิษฐ์ · วิศวกรรมการผลิตและหุ่นยนต์ มจพ.</span></p>
+  <h1><span class="en">Topic 4 · Evaluation of Classification &amp; Learning Curve</span><span class="th">Topic 4 · การประเมินผล Classification และ Learning Curve</span></h1>
+ </div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;flex:none"><div class="lang" role="group" aria-label="Language"><button id="lEN" class="on" aria-pressed="true">EN</button><button id="lTH" aria-pressed="false">ไทย</button></div></div></div>
+ <div class="prog"><span id="progTxt"></span><span class="bar"><i id="progBar"></i></span></div>
+</header>
+
+<div class="shell">
+<nav id="nav" aria-label="Modules"></nav>
+<main>
+
+<!-- HOME -->
+<section id="home">
+ <p class="lead"><span class="en">An interactive companion to the Topic 4 lecture. Every module has something to tap, drag or slide. Work through them in order, or jump to any topic.</span><span class="th">สื่อการเรียนแบบโต้ตอบที่ใช้คู่กับการบรรยาย Topic 4 ทุกโมดูลมีสิ่งให้กด ลาก หรือเลื่อน เรียนตามลำดับหรือข้ามไปหัวข้อที่ต้องการได้เลย</span></p>
+ <div class="line" aria-label="Lab steps">
+  <div class="stations" id="homeLine"></div>
+  <div class="belt"><span class="pk ok"></span><span class="pk miss" style="animation-delay:-1.75s"></span><span class="pk hit" style="animation-delay:-3.5s"></span><span class="pk ok" style="animation-delay:-5.25s"></span></div>
+ </div>
+ <p style="margin-top:14px"><span class="en"><b>How good is our failure predictor, really?</b> The Topic 3 models are trained. Now they go through inspection: is the score reliable, which mistakes do they make, and what would improve them? Tap a station to jump to that part of the code lab.</span><span class="th"><b>โมเดลทำนายความเสียหายของเราดีแค่ไหนกันแน่?</b> โมเดลจาก Topic 3 เทรนเสร็จแล้ว ตอนนี้ถึงเวลาตรวจสอบ: คะแนนเชื่อถือได้ไหม โมเดลผิดพลาดแบบไหน และควรปรับปรุงอย่างไร กดที่สถานีเพื่อไปยังส่วนนั้นในแล็บโค้ด</span></p>
+ <h3><span class="en">Modules</span><span class="th">โมดูล</span></h3>
+ <div class="mods" id="mods"></div>
+</section>
+
+<!-- RECAP -->
+<section id="recap">
+ <p class="slide"><span class="en">Slides 2 to 4</span><span class="th">สไลด์ 2 ถึง 4</span></p>
+ <h2><span class="en">Recap: two open questions</span><span class="th">ทบทวน: สองคำถามที่ค้างไว้</span></h2>
+ <div class="steps" id="wf"></div>
+ <h3><span class="en">Which model would you put on the factory floor?</span><span class="th">ถ้าต้องเลือกหนึ่งโมเดลไปใช้ในโรงงาน จะเลือกตัวไหน?</span></h3>
+ <p><span class="en">Topic 3 results on the test set: 300 robots, 41 real failures. Tap the model you would choose.</span><span class="th">ผลจาก Topic 3 บนชุดทดสอบ: หุ่นยนต์ 300 ตัว เสียจริง 41 ตัว กดเลือกโมเดลที่จะใช้</span></p>
+ <div class="pick" id="pick"></div>
+ <div class="note" id="pickmsg" aria-live="polite"></div>
+ <div class="two" style="margin-top:16px">
+  <div class="card"><h3><span class="en">Question 1: is the score reliable?</span><span class="th">คำถามที่ 1: คะแนนเชื่อถือได้ไหม?</span></h3><span class="en">k and max_depth were chosen on <b>one</b> 75 / 25 split. Was 0.883 a lucky split? → <a href="#noisy">cross-validation</a></span><span class="th">เราเลือก k และ max_depth จากการแบ่ง 75 / 25 เพียง<b>ครั้งเดียว</b> 0.883 อาจแค่โชคดีหรือเปล่า? → <a href="#noisy">cross-validation</a></span></div>
+  <div class="card"><h3><span class="en">Question 2: which score should we trust?</span><span class="th">คำถามที่ 2: ควรเชื่อคะแนนไหน?</span></h3><span class="en">Accuracy and “failures caught” disagree. → <a href="#cm">confusion matrix</a>, <a href="#pr">precision, recall</a>, <a href="#f1">F1</a></span><span class="th">accuracy กับ “failures caught” ให้คำตอบไม่ตรงกัน → <a href="#cm">confusion matrix</a>, <a href="#pr">precision, recall</a>, <a href="#f1">F1</a></span></div>
+ </div>
+ <h3><span class="en">Today you will be able to</span><span class="th">วันนี้นักศึกษาจะสามารถ</span></h3>
+ <ul>
+  <li><span class="en">Estimate performance with k-fold cross-validation</span><span class="th">ประเมินประสิทธิภาพด้วย k-fold cross-validation</span></li>
+  <li><span class="en">Build and read a confusion matrix</span><span class="th">สร้างและอ่าน confusion matrix</span></li>
+  <li><span class="en">Compute precision, recall and F1 by hand</span><span class="th">คำนวณ precision, recall และ F1 ด้วยมือ</span></li>
+  <li><span class="en">Read a learning curve: overfitting or underfitting?</span><span class="th">อ่าน learning curve: overfitting หรือ underfitting?</span></li>
+ </ul>
+</section>
+
+<!-- NOISY SPLIT -->
+<section id="noisy">
+ <p class="slide"><span class="en">Slides 5 and 6</span><span class="th">สไลด์ 5 และ 6</span></p>
+ <h2><span class="en">Why one validation score is not enough</span><span class="th">ทำไมคะแนน validation ครั้งเดียวไม่พอ</span></h2>
+ <p><span class="en">Same model (kNN, k = 5), same 1,200 robots. Each press shuffles the robots and cuts a new 75 / 25 split. Watch how far the score moves.</span><span class="th">โมเดลเดิม (kNN, k = 5) หุ่นยนต์ 1,200 ตัวเดิม กดแต่ละครั้งจะสลับหุ่นยนต์แล้วแบ่ง 75 / 25 ใหม่ ลองดูว่าคะแนนขยับแค่ไหน</span></p>
+ <div class="row"><button class="btn" id="nsGo"><span class="en">Draw a new split</span><span class="th">สุ่มแบ่งใหม่</span></button><button class="btn ghost" id="nsTen"><span class="en">Draw 10</span><span class="th">สุ่ม 10 ครั้ง</span></button><button class="btn ghost" id="nsClr"><span class="en">Clear</span><span class="th">ล้าง</span></button>
+  <div class="seg" id="nsSeg"><button class="on" data-s="strat">stratify=y</button><button data-s="plain"><span class="en">no stratify</span><span class="th">ไม่ stratify</span></button></div></div>
+ <div class="two"><div><div class="fig s"><svg id="nssvg" role="img" aria-label="validation accuracy of each split"></svg></div><p class="slide"><span class="en">Each dot is one split. Dashed line: baseline 0.863 (always OK).</span><span class="th">แต่ละจุดคือการแบ่งหนึ่งครั้ง เส้นประ: baseline 0.863 (ตอบ OK เสมอ)</span></p></div>
+ <div><div class="kpi" id="nsk"></div><div class="note" id="nsmsg" aria-live="polite"></div></div></div>
+ <div class="note warn"><b class="h"><span class="en">Why so jumpy?</span><span class="th">ทำไมแกว่งขนาดนี้?</span></b><span class="en">A validation set holds only 300 robots and about 41 failures, so a few hard robots move the score. Without <code>stratify</code>, even the number of failures changes: a validation set with few failures is an easy exam. The fix is to repeat and average: cross-validation.</span><span class="th">ชุด validation มีหุ่นยนต์แค่ 300 ตัวและเสียราว 41 ตัว หุ่นยนต์ที่ทายยากเพียงไม่กี่ตัวก็ทำให้คะแนนขยับ ถ้าไม่ใช้ <code>stratify</code> แม้แต่จำนวนตัวที่เสียก็เปลี่ยน ชุดที่มีตัวเสียน้อยเหมือนข้อสอบง่าย วิธีแก้คือทำซ้ำแล้วเฉลี่ย: cross-validation</span></div>
+</section>
+
+<!-- KFOLD -->
+<section id="kfold">
+ <p class="slide"><span class="en">Slides 7 and 8</span><span class="th">สไลด์ 7 และ 8</span></p>
+ <h2><span class="en">k-fold cross-validation</span><span class="th">k-fold cross-validation</span></h2>
+ <p><span class="en">Cut the training set into k equal folds. Train on k − 1 folds, validate on the last one, and repeat until every fold has validated once. Run the rounds.</span><span class="th">แบ่งชุดเทรนเป็น k ส่วน (fold) เท่า ๆ กัน เทรนด้วย k − 1 ส่วน แล้ววัดผลกับส่วนที่เหลือ ทำซ้ำจนทุก fold ได้เป็น validation หนึ่งครั้ง ลองรันทีละรอบ</span></p>
+ <div class="row"><button class="btn" id="kfGo"><span class="en">Next round</span><span class="th">รอบถัดไป</span></button><button class="btn ghost" id="kfAll"><span class="en">Run all</span><span class="th">รันทุกรอบ</span></button><button class="btn ghost" id="kfClr"><span class="en">Reset</span><span class="th">เริ่มใหม่</span></button>
+  <label class="ctl" style="max-width:150px;flex:none"><span><span class="en">folds</span><span class="th">จำนวน fold</span></span><select id="kfN"><option>3</option><option selected>5</option><option>10</option></select></label>
+  <label class="ctl" style="max-width:190px;flex:none"><span><span class="en">kNN n_neighbors</span><span class="th">n_neighbors ของ kNN</span></span><select id="kfK"></select></label></div>
+ <div class="folds" id="kfgrid"></div>
+ <div class="legend"><span><i class="sq" style="background:var(--teal)"></i><span class="en">train</span><span class="th">เทรน</span></span><span><i class="sq" style="background:var(--acc)"></i><span class="en">validate</span><span class="th">validation</span></span><span><i class="sq lock"></i><span class="en">test set (300 robots): still sealed</span><span class="th">ชุดทดสอบ (300 ตัว): ยังปิดผนึก</span></span></div>
+ <div class="kpi" id="kfk"></div>
+ <div class="note" id="kfmsg" aria-live="polite"></div>
+</section>
+
+<!-- STRATIFIED -->
+<section id="strat">
+ <p class="slide"><span class="en">Slides 9 and 10</span><span class="th">สไลด์ 9 และ 10</span></p>
+ <h2><span class="en">Stratified k-fold: keep the failure ratio</span><span class="th">Stratified k-fold: รักษาสัดส่วนตัวที่เสีย</span></h2>
+ <p><span class="en">164 of the 1,200 training robots fail, so each fold of 240 should hold about 33. Choose a splitter, then reshuffle.</span><span class="th">หุ่นยนต์ในชุดเทรน 1,200 ตัวเสีย 164 ตัว แต่ละ fold ที่มี 240 ตัวจึงควรมีตัวที่เสียราว 33 ตัว เลือกวิธีแบ่ง แล้วลองสลับใหม่</span></p>
+ <div class="row"><div class="seg" id="stSeg"><button class="on" data-s="plain">KFold</button><button data-s="shuffle">KFold (shuffle)</button><button data-s="strat">StratifiedKFold</button></div><button class="btn ghost" id="stGo"><span class="en">Reshuffle</span><span class="th">สลับใหม่</span></button></div>
+ <div class="two"><div class="fig s"><svg id="stsvg" role="img" aria-label="failures in each validation fold"></svg></div><div><div class="kpi" id="stk"></div><div class="note" id="stmsg"></div></div></div>
+ <h3><span class="en">Which validation method fits? Sort the situations</span><span class="th">สถานการณ์นี้ควรใช้วิธีไหน? ลองจัดกลุ่ม</span></h3>
+ <p><span class="en">Tap a card, then tap its box.</span><span class="th">กดเลือกการ์ด แล้วกดกล่องที่ถูกต้อง</span></p>
+ <div id="cvGame"></div>
+ <div class="note good"><b class="h"><span class="en">Rule of thumb</span><span class="th">หลักจำง่าย ๆ</span></b><span class="en">k = 5 or 10, stratified for classification. Tune on CV, re-fit on all training data, then test once.</span><span class="th">ใช้ k = 5 หรือ 10 แบบ stratified สำหรับ classification จูนด้วย CV, fit ใหม่บนข้อมูลเทรนทั้งหมด แล้วทดสอบครั้งเดียว</span></div>
+</section>
+
+<!-- TUNE -->
+<section id="tune">
+ <p class="slide"><span class="en">Slides 11 and 12</span><span class="th">สไลด์ 11 และ 12</span></p>
+ <h2><span class="en">Choosing k with cross-validation</span><span class="th">เลือก k ด้วย cross-validation</span></h2>
+ <p><span class="en">Every point is a mean of 5 folds. First decide what you want to optimise, then find the best k.</span><span class="th">แต่ละจุดคือค่าเฉลี่ยจาก 5 fold เลือกก่อนว่าจะปรับให้ metric ไหนดีที่สุด แล้วหา k ที่ดีที่สุด</span></p>
+ <div class="row"><div class="seg" id="tuSeg"><button class="on" data-m="accuracy">accuracy</button><button data-m="recall">recall</button><button data-m="f1">F1</button></div><label class="ctl" style="max-width:360px"><span>k: <b id="tukv">5</b></span><input type="range" id="tuk" min="1" max="31" step="2" value="5"></label></div>
+ <div class="two"><div><div class="fig"><svg id="tusvg" role="img" aria-label="CV scores by k"></svg></div><div class="legend"><span><i class="dot" style="background:var(--teal)"></i>CV accuracy</span><span><i class="dot" style="background:var(--bad)"></i>CV recall</span><span><i class="dot" style="background:var(--acc)"></i>CV F1</span><span>- - - baseline 0.863</span></div></div>
+ <div><div class="kpi" id="tukpi"></div><div class="note" id="tumsg" aria-live="polite"></div></div></div>
+ <h3><span class="en">The same search in one call</span><span class="th">ค้นหาแบบเดียวกันด้วยคำสั่งเดียว</span></h3>
+ <div class="two"><pre><code>cv = StratifiedKFold(n_splits=5, shuffle=True,
+                     random_state=42)
+
+grid = GridSearchCV(knn_model,
+    {"classify__n_neighbors": range(1, 32, 2)},
+    cv=cv, scoring=<b id="tucode">"accuracy"</b>)
+grid.fit(X_train, y_train)
+grid.best_params_   <span id="tures"></span></code></pre>
+ <div><div class="card"><h3><span class="en">Pipeline inside CV</span><span class="th">Pipeline อยู่ใน CV</span></h3><span class="en">The preprocessor is re-fitted in every fold, so nothing leaks from the validation fold (Topic 2 rule).</span><span class="th">preprocessor จะถูก fit ใหม่ในทุก fold จึงไม่มีข้อมูลรั่วจาก fold ที่ใช้วัดผล (กฎจาก Topic 2)</span></div><div class="card" style="margin-top:12px"><h3>GridSearchCV</h3><span class="en">Tries every value with CV, then re-fits the best one on all training data.</span><span class="th">ลองทุกค่าด้วย CV แล้ว fit ค่าที่ดีที่สุดใหม่บนข้อมูลเทรนทั้งหมด</span></div></div></div>
+</section>
+
+<!-- TRAP -->
+<section id="trap">
+ <p class="slide"><span class="en">Slide 13</span><span class="th">สไลด์ 13</span></p>
+ <h2><span class="en">The accuracy trap</span><span class="th">กับดักของ accuracy</span></h2>
+ <p><span class="en">Accuracy = correct predictions / all predictions. Here is a “model” that always answers OK. Change how many robots in 100 really fail.</span><span class="th">Accuracy = จำนวนที่ทายถูก / จำนวนทั้งหมด นี่คือ “โมเดล” ที่ตอบ OK ทุกครั้ง ลองเปลี่ยนจำนวนหุ่นยนต์ที่เสียจริงใน 100 ตัว</span></p>
+ <label class="ctl" style="max-width:420px"><span><span class="en">robots that really fail</span><span class="th">หุ่นยนต์ที่เสียจริง</span>: <b id="trv">14</b> / 100</span><input type="range" id="tr" min="1" max="50" value="14"></label>
+ <div class="two"><div><div class="pie" id="trpie"></div><div class="legend"><span><i class="dot" style="background:var(--teal);opacity:.4"></i><span class="en">OK, predicted OK</span><span class="th">OK ทำนายว่า OK</span></span><span><i class="dot" style="background:var(--bad)"></i><span class="en">FAIL, predicted OK: missed</span><span class="th">FAIL แต่ทำนายว่า OK: พลาด</span></span></div></div>
+ <div><div class="kpi" id="trk"></div><div class="note" id="trmsg"></div></div></div>
+ <div class="grid" style="margin-top:16px">
+  <div class="note good" style="margin:0"><b class="h"><span class="en">Accuracy works when</span><span class="th">Accuracy ใช้ได้เมื่อ</span></b><span class="en">classes are roughly balanced and every error costs about the same.</span><span class="th">แต่ละคลาสมีจำนวนใกล้เคียงกัน และความผิดพลาดทุกแบบมีต้นทุนพอ ๆ กัน</span></div>
+  <div class="note bad" style="margin:0"><b class="h"><span class="en">Accuracy fails when</span><span class="th">Accuracy ใช้ไม่ได้เมื่อ</span></b><span class="en">one class is rare (1 robot in 7 fails) or errors have different costs (a missed failure costs far more than a false alarm).</span><span class="th">มีคลาสที่พบน้อย (หุ่นยนต์เสีย 1 ใน 7) หรือความผิดพลาดมีต้นทุนต่างกัน (พลาดตัวที่เสียแพงกว่าเตือนผิดมาก)</span></div>
+ </div>
+</section>
+
+<!-- CM -->
+<section id="cm">
+ <p class="slide"><span class="en">Slides 14 to 16</span><span class="th">สไลด์ 14 ถึง 16</span></p>
+ <h2><span class="en">Confusion matrix: four kinds of answer</span><span class="th">Confusion matrix: คำตอบสี่แบบ</span></h2>
+ <p><span class="en">Positive class = <b>FAIL (1)</b>, the class we want to find. Read the name backwards: Positive / Negative is what the model <b>said</b>; True / False is whether it was <b>right</b>. Tap a box.</span><span class="th">คลาส positive = <b>FAIL (1)</b> คือคลาสที่เราต้องการหา ให้อ่านชื่อจากหลังไปหน้า: Positive / Negative คือสิ่งที่โมเดล<b>ตอบ</b> ส่วน True / False คือ<b>ตอบถูก</b>หรือไม่ ลองกดแต่ละช่อง</span></p>
+ <div class="two"><div id="cmk5"></div><div class="note" id="cmmsg" aria-live="polite"></div></div>
+ <p class="slide"><span class="en">kNN (k = 5) on the 300 test robots. scikit-learn prints it in this order: [[TN, FP], [FN, TP]].</span><span class="th">kNN (k = 5) บนหุ่นยนต์ทดสอบ 300 ตัว scikit-learn แสดงผลตามลำดับนี้: [[TN, FP], [FN, TP]]</span></p>
+ <h3><span class="en">Put each prediction in its box</span><span class="th">จัดผลทำนายลงช่องที่ถูกต้อง</span></h3>
+ <div id="cmGame"></div>
+</section>
+
+<!-- COST -->
+<section id="cost">
+ <p class="slide"><span class="en">Slide 17</span><span class="th">สไลด์ 17</span></p>
+ <h2><span class="en">Errors have different costs</span><span class="th">ความผิดพลาดมีต้นทุนไม่เท่ากัน</span></h2>
+ <p><span class="en">A <b>missed failure</b> (FN) stops the line and needs an urgent repair. A <b>false alarm</b> (FP) sends a technician to a healthy robot. Set the prices and see which model is cheapest on the 300 test robots.</span><span class="th"><b>พลาดตัวที่เสีย</b> (FN) ทำให้ไลน์ผลิตหยุดและต้องซ่อมด่วน ส่วน <b>เตือนผิด</b> (FP) ทำให้ช่างเสียเวลาตรวจหุ่นยนต์ที่ปกติ ลองตั้งราคาแล้วดูว่าโมเดลไหนถูกที่สุดบนหุ่นยนต์ทดสอบ 300 ตัว</span></p>
+ <div class="row"><label class="ctl"><span><span class="en">one missed failure (FN)</span><span class="th">พลาดหนึ่งครั้ง (FN)</span>: <b id="cfnv"></b></span><input type="range" id="cfn" min="0" max="15000" step="500" value="8000"></label><label class="ctl"><span><span class="en">one false alarm (FP)</span><span class="th">เตือนผิดหนึ่งครั้ง (FP)</span>: <b id="cfpv"></b></span><input type="range" id="cfp" min="0" max="15000" step="250" value="1000"></label></div>
+ <div class="bars wide" id="cbars"></div>
+ <div class="note" id="cmsg" aria-live="polite"></div>
+ <h3><span class="en">Which error is worse? Sort the applications</span><span class="th">ความผิดพลาดแบบไหนแย่กว่า? ลองจัดกลุ่ม</span></h3>
+ <div id="costGame"></div>
+</section>
+
+<!-- PR -->
+<section id="pr">
+ <p class="slide"><span class="en">Slides 18 to 21</span><span class="th">สไลด์ 18 ถึง 21</span></p>
+ <h2><span class="en">Precision and recall: a tug of war</span><span class="th">Precision กับ recall: เกมชักเย่อ</span></h2>
+ <p><span class="en">300 robots, 41 real failures. Decide how many failures you catch and how many healthy robots you disturb, or load an example.</span><span class="th">หุ่นยนต์ 300 ตัว เสียจริง 41 ตัว กำหนดว่าจับตัวที่เสียได้กี่ตัว และเตือนผิดกี่ตัว หรือเลือกจากตัวอย่าง</span></p>
+ <div class="row" id="prPre"></div>
+ <div class="row"><label class="ctl"><span><span class="en">failures caught (TP)</span><span class="th">จับตัวที่เสียได้ (TP)</span>: <b id="ptpv"></b></span><input type="range" id="ptp" min="0" max="41" value="13"></label><label class="ctl"><span><span class="en">false alarms (FP)</span><span class="th">เตือนผิด (FP)</span>: <b id="pfpv"></b></span><input type="range" id="pfp" min="0" max="259" value="7"></label></div>
+ <div class="two"><div id="prcm"></div><div>
+  <button class="fx" id="fxP"></button><button class="fx" id="fxR"></button>
+  <div class="note" id="prmsg" aria-live="polite"></div></div></div>
+ <div class="grid" style="margin-top:14px">
+  <div class="card"><h3>Precision = TP / (TP + FP)</h3><span class="en">Can we trust an alarm? Of all robots flagged FAIL, how many really fail? High precision means few false alarms.</span><span class="th">เชื่อคำเตือนได้แค่ไหน? จากหุ่นยนต์ทั้งหมดที่ถูกเตือนว่า FAIL มีกี่ตัวที่เสียจริง precision สูง = เตือนผิดน้อย</span></div>
+  <div class="card"><h3>Recall = TP / (TP + FN)</h3><span class="en">How many failures do we catch? Of all robots that really fail, how many were flagged? High recall means few missed failures. Also called sensitivity.</span><span class="th">จับตัวที่เสียได้แค่ไหน? จากหุ่นยนต์ทั้งหมดที่เสียจริง ถูกเตือนกี่ตัว recall สูง = พลาดน้อย เรียกอีกชื่อว่า sensitivity</span></div>
+ </div>
+</section>
+
+<!-- F1 -->
+<section id="f1">
+ <p class="slide"><span class="en">Slide 22</span><span class="th">สไลด์ 22</span></p>
+ <h2><span class="en">F1-score: high only when both are high</span><span class="th">F1-score: สูงเมื่อทั้งสองค่าสูงเท่านั้น</span></h2>
+ <div class="formula">F1 = 2 × Precision × Recall / (Precision + Recall)</div>
+ <div class="row"><label class="ctl"><span>Precision: <b id="f1pv"></b></span><input type="range" id="f1p" min="0" max="1" step="0.01" value="1"></label><label class="ctl"><span>Recall: <b id="f1rv"></b></span><input type="range" id="f1r" min="0" max="1" step="0.01" value="0.02"></label></div>
+ <div class="two"><div><div class="bars" id="f1b"></div><div class="note" id="f1msg"></div></div><div><div class="fig"><svg id="f1svg" role="img" aria-label="map of F1 by precision and recall" style="touch-action:none"></svg></div><p class="slide"><span class="en">Darker = higher F1. Tap the map to move the point.</span><span class="th">สีเข้ม = F1 สูง กดบนแผนที่เพื่อย้ายจุด</span></p></div></div>
+ <div class="note"><span class="en">Need recall more than precision? Use the <b>F2-score</b>: <code>fbeta_score(y_true, y_pred, beta=2)</code>.</span><span class="th">ถ้าให้ความสำคัญกับ recall มากกว่า ใช้ <b>F2-score</b>: <code>fbeta_score(y_true, y_pred, beta=2)</code></span></div>
+</section>
+
+<!-- PRACTICE -->
+<section id="practice">
+ <p class="slide"><span class="en">Practice for slide 23</span><span class="th">ฝึกก่อนทำสไลด์ 23</span></p>
+ <h2><span class="en">Metrics by hand: practice</span><span class="th">ฝึกคำนวณ metric ด้วยมือ</span></h2>
+ <p><span class="en">A new factory every time. Compute the four metrics with a calculator, to 3 decimals. When you can do it without help, do the homework matrix on slide 23.</span><span class="th">โรงงานใหม่ทุกครั้ง ใช้เครื่องคิดเลขคำนวณทั้งสี่ค่า ตอบทศนิยม 3 ตำแหน่ง เมื่อทำได้เองแล้วค่อยไปทำตารางการบ้านในสไลด์ 23</span></p>
+ <div class="two"><div id="pccm"></div><div><div class="ans" id="pcin"></div>
+  <div class="row"><button class="btn" id="pcChk"><span class="en">Check</span><span class="th">ตรวจคำตอบ</span></button><button class="btn ghost" id="pcSol"><span class="en">Show the working</span><span class="th">ดูวิธีทำ</span></button><button class="btn ghost" id="pcNew"><span class="en">New factory</span><span class="th">โรงงานใหม่</span></button></div>
+  <p class="fb" id="pcfb" aria-live="polite"></p><div class="note" id="pcw" hidden></div></div></div>
+</section>
+
+<!-- COMPARE -->
+<section id="compare">
+ <p class="slide"><span class="en">Slide 24</span><span class="th">สไลด์ 24</span></p>
+ <h2><span class="en">Each metric picks a different winner</span><span class="th">แต่ละ metric เลือกผู้ชนะต่างกัน</span></h2>
+ <div class="row"><div class="seg" id="coSeg"><button class="on" data-m="0">accuracy</button><button data-m="1">precision</button><button data-m="2">recall</button><button data-m="3">F1</button></div></div>
+ <div class="bars wide" id="cob"></div>
+ <div class="note" id="comsg" aria-live="polite"></div>
+ <div class="tbl"><table id="cot"></table></div>
+ <p class="slide"><span class="en">Precision of the baseline is undefined because it never predicts FAIL; scikit-learn reports 0 with <code>zero_division=0</code>.</span><span class="th">precision ของ baseline หาค่าไม่ได้เพราะไม่เคยทำนาย FAIL scikit-learn จึงรายงานเป็น 0 เมื่อใช้ <code>zero_division=0</code></span></p>
+</section>
+
+<!-- THRESHOLD -->
+<section id="threshold">
+ <p class="slide"><span class="en">Slide 25</span><span class="th">สไลด์ 25</span></p>
+ <h2><span class="en">Decision threshold: trade precision for recall</span><span class="th">Decision threshold: แลก precision กับ recall</span></h2>
+ <p><span class="en"><code>predict()</code> says FAIL when P(FAIL) ≥ 0.5. You can move that line without re-training. <b>Mission:</b> the maintenance team wants to catch at least 70 % of failures with the fewest false alarms. Which threshold do you give them?</span><span class="th"><code>predict()</code> ตอบ FAIL เมื่อ P(FAIL) ≥ 0.5 เราเลื่อนเส้นนี้ได้โดยไม่ต้องเทรนใหม่ <b>ภารกิจ:</b> ทีมซ่อมบำรุงต้องการจับตัวที่เสียให้ได้อย่างน้อย 70 % โดยเตือนผิดน้อยที่สุด ควรใช้ threshold เท่าไร?</span></p>
+ <label class="ctl" style="max-width:480px"><span><span class="en">threshold on P(FAIL)</span><span class="th">threshold ของ P(FAIL)</span>: <b id="tdv"></b></span><input type="range" id="td" min="0.05" max="0.95" step="0.05" value="0.5"></label>
+ <div class="two"><div><div class="fig"><svg id="tdsvg" role="img" aria-label="precision, recall and F1 by threshold"></svg></div><div class="legend"><span><i class="dot" style="background:var(--teal)"></i>precision</span><span><i class="dot" style="background:var(--bad)"></i>recall</span><span><i class="dot" style="background:var(--acc)"></i>F1</span></div></div><div><div id="tdcm"></div><div class="note" id="tdmsg" aria-live="polite"></div></div></div>
+ <p class="slide"><span class="en">Tree (max_depth = 4), 5-fold CV predictions on the 1,200 training robots. The test set is not used here.</span><span class="th">ต้นไม้ (max_depth = 4) ผลทำนายจาก 5-fold CV บนหุ่นยนต์เทรน 1,200 ตัว ไม่ได้ใช้ชุดทดสอบ</span></p>
+ <div class="two"><pre><code>proba = cross_val_predict(tree_model, X_train, y_train,
+            cv=cv, method="predict_proba")[:, 1]
+y_pred = (proba >= <b id="tdcode">0.5</b>).astype(int)</code></pre><div class="note warn" style="margin:0"><b class="h"><span class="en">The threshold is a hyperparameter</span><span class="th">threshold ก็เป็น hyperparameter</span></b><span class="en">Choose it on cross-validation predictions, never on the test set.</span><span class="th">ให้เลือกจากผลทำนายของ cross-validation ห้ามเลือกจากชุดทดสอบ</span></div></div>
+</section>
+
+<!-- REPORT -->
+<section id="report">
+ <p class="slide"><span class="en">Slides 26 and 27</span><span class="th">สไลด์ 26 และ 27</span></p>
+ <h2><span class="en">classification_report: all metrics at once</span><span class="th">classification_report: ทุก metric ในครั้งเดียว</span></h2>
+ <p><span class="en">kNN (k = 5) on the test set. Tap any number to see where it comes from.</span><span class="th">kNN (k = 5) บนชุดทดสอบ กดตัวเลขใดก็ได้เพื่อดูที่มา</span></p>
+ <div class="two"><div class="tbl"><table id="rpt"></table></div><div class="note" id="rpmsg" aria-live="polite"></div></div>
+ <h3><span class="en">Argument order matters</span><span class="th">ลำดับ argument สำคัญ</span></h3>
+ <p><span class="en">Always <code>(y_true, y_pred)</code>. See what happens when you swap them.</span><span class="th">ต้องเป็น <code>(y_true, y_pred)</code> เสมอ ลองสลับแล้วดูผล</span></p>
+ <div class="seg" id="arSeg"><button class="on" data-s="0">(y_test, y_pred)</button><button data-s="1">(y_pred, y_test)</button></div>
+ <div class="two" style="margin-top:12px"><pre><code id="arcode"></code></pre><div class="note" id="armsg" aria-live="polite"></div></div>
+</section>
+
+<!-- LC -->
+<section id="lc">
+ <p class="slide"><span class="en">Slides 28 to 30</span><span class="th">สไลด์ 28 ถึง 30</span></p>
+ <h2><span class="en">Learning curve: overfitting or underfitting?</span><span class="th">Learning curve: overfitting หรือ underfitting?</span></h2>
+ <p><span class="en">Train on more and more robots and record two scores: training and validation (5-fold CV). Pick a model, add robots, then make your diagnosis.</span><span class="th">เทรนด้วยหุ่นยนต์จำนวนมากขึ้นเรื่อย ๆ แล้วบันทึกสองคะแนน: training และ validation (5-fold CV) เลือกโมเดล เพิ่มหุ่นยนต์ แล้ววินิจฉัย</span></p>
+ <div class="row"><div class="seg" id="lcSeg"><button class="on" data-m="tree1">Tree, depth 1</button><button data-m="treeNone"><span class="en">Tree, no limit</span><span class="th">Tree ไม่จำกัด</span></button><button data-m="tree4">Tree, depth 4</button><button data-m="knn1">kNN, k = 1</button><button data-m="knn15">kNN, k = 15</button></div></div>
+ <label class="ctl" style="max-width:480px"><span><span class="en">training robots</span><span class="th">หุ่นยนต์ที่ใช้เทรน</span>: <b id="lcnv"></b></span><input type="range" id="lcn" min="0" max="7" value="7"></label>
+ <div class="two"><div><div class="fig"><svg id="lcsvg" role="img" aria-label="learning curve"></svg></div><div class="legend"><span><i class="dot" style="background:var(--mut)"></i>training</span><span><i class="dot" style="background:var(--teal)"></i>validation (CV)</span><span>- - - baseline 0.863</span></div></div>
+ <div><div class="kpi" id="lck"></div><b><span class="en">Your diagnosis?</span><span class="th">วินิจฉัยว่าอะไร?</span></b><div class="row" id="lcg"></div><div class="note" id="lcmsg" aria-live="polite"></div></div></div>
+ <div class="note"><span class="en">A <b>learning curve</b> has the training set size on the x axis. The Topic 3 plots, with k or max_depth on the x axis, are <b>validation curves</b>.</span><span class="th"><b>learning curve</b> มีขนาดชุดเทรนเป็นแกน x ส่วนกราฟใน Topic 3 ที่มี k หรือ max_depth เป็นแกน x เรียกว่า <b>validation curve</b></span></div>
+</section>
+
+<!-- DIAGNOSE -->
+<section id="cure">
+ <p class="slide"><span class="en">Slides 31 to 33</span><span class="th">สไลด์ 31 ถึง 33</span></p>
+ <h2><span class="en">What to do after the diagnosis</span><span class="th">วินิจฉัยแล้วทำอะไรต่อ</span></h2>
+ <p><span class="en">Sort each symptom and each treatment. Tap a card, then its box.</span><span class="th">จัดกลุ่มทั้งอาการและวิธีแก้ กดการ์ดแล้วกดกล่อง</span></p>
+ <div id="cureGame"></div>
+ <h3><span class="en">The evaluation checklist: put it in order</span><span class="th">ขั้นตอนการประเมินโมเดล: เรียงลำดับให้ถูก</span></h3>
+ <p><span class="en">Tap the steps from first to last.</span><span class="th">กดขั้นตอนจากแรกไปสุดท้าย</span></p>
+ <div id="ordGame"></div>
+ <h3><span class="en">Learning curve in scikit-learn</span><span class="th">Learning curve ใน scikit-learn</span></h3>
+ <div class="two"><pre><code>sizes, train_sc, val_sc = learning_curve(
+    tree_model, X_train, y_train, cv=cv,
+    train_sizes=np.linspace(0.1, 1.0, 8),
+    scoring="accuracy")
+
+plt.plot(sizes, train_sc.mean(axis=1), "o-",
+         label="training")
+plt.plot(sizes, val_sc.mean(axis=1), "s-",
+         label="validation")
+plt.xlabel("training samples"); plt.legend()</code></pre><div class="card"><h3><span class="en">Shape of the output</span><span class="th">รูปร่างของผลลัพธ์</span></h3><span class="en">One row per training size, one column per fold, so take <code>.mean(axis=1)</code>. Any metric works: <code>scoring="f1"</code> or <code>"recall"</code>.</span><span class="th">หนึ่งแถวต่อหนึ่งขนาดข้อมูล หนึ่งคอลัมน์ต่อหนึ่ง fold จึงต้องใช้ <code>.mean(axis=1)</code> ใช้ metric อื่นได้ เช่น <code>scoring="f1"</code> หรือ <code>"recall"</code></span></div></div>
+</section>
+
+<!-- CODE LAB -->
+<section id="code">
+ <p class="slide"><span class="en">Slide 34 · Hands-on · Topic4_Robotics_Evaluation.ipynb</span><span class="th">สไลด์ 34 · ปฏิบัติ · Topic4_Robotics_Evaluation.ipynb</span></p>
+ <h2><span class="en">Code lab: run the notebook cell by cell</span><span class="th">แล็บโค้ด: รันโน้ตบุ๊กทีละเซลล์</span></h2>
+ <p><span class="en">The same code you will run in Colab, explained one cell at a time. Press <b>▶</b> to run a cell (any earlier cells run first, just like in a notebook). Change a setting in an <span style="background:var(--accbg);padding:0 6px;border-radius:6px">orange box</span>, and the highlighted values in the code update. Every cell you have already run re-executes with the new setting.</span><span class="th">โค้ดชุดเดียวกับที่จะรันใน Colab อธิบายทีละเซลล์ กด <b>▶</b> เพื่อรันเซลล์ (เซลล์ก่อนหน้าจะรันก่อนเหมือนในโน้ตบุ๊ก) เปลี่ยนค่าใน <span style="background:var(--accbg);padding:0 6px;border-radius:6px">กล่องสีส้ม</span> แล้วค่าที่ไฮไลต์ในโค้ดจะเปลี่ยนตาม ทุกเซลล์ที่รันแล้วจะรันใหม่ด้วยค่าที่ตั้ง</span></p>
+ <div class="cltool"><div class="row" style="margin:0"><button class="btn" id="clAll"><span class="en">▶▶ Run all</span><span class="th">▶▶ รันทั้งหมด</span></button><button class="btn ghost" id="clClear"><span class="en">Clear outputs</span><span class="th">ล้างผลลัพธ์</span></button><button class="btn ghost" id="clReset"><span class="en">Reset settings</span><span class="th">คืนค่าเริ่มต้น</span></button><button class="btn ghost" id="clCopy"><span class="en">Copy all code</span><span class="th">คัดลอกโค้ดทั้งหมด</span></button></div></div>
+ <div class="note" id="clStatus"></div>
+ <div id="clCells"></div>
+ <p class="slide"><span class="en">Every output comes from real scikit-learn runs of this notebook (same data, seed 42, same splits), computed ahead for every setting you can choose here, so the numbers match Colab.</span><span class="th">ผลลัพธ์ทุกค่ามาจากการรันโน้ตบุ๊กนี้ด้วย scikit-learn จริง (ข้อมูลเดียวกัน seed 42 การแบ่งข้อมูลเดียวกัน) โดยคำนวณไว้ล่วงหน้าสำหรับทุกค่าที่เลือกได้ในหน้านี้ ตัวเลขจึงตรงกับ Colab</span></p>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+ <h2><span class="en">Check your understanding</span><span class="th">ทดสอบความเข้าใจ</span></h2>
+ <p><span class="en">Twelve questions. Each answer is explained right away.</span><span class="th">สิบสองข้อ อธิบายคำตอบให้ทันที</span></p>
+ <div class="kpi"><div><small><span class="en">Score</span><span class="th">คะแนน</span></small><b id="qzScore"></b></div><div><small><span class="en">Answered</span><span class="th">ตอบแล้ว</span></small><b id="qzDone"></b></div></div>
+ <div id="qz"></div>
+ <button class="btn ghost" id="qzReset"><span class="en">Start over</span><span class="th">เริ่มใหม่</span></button>
+</section>
+
+<!-- HOMEWORK -->
+<section id="hw">
+ <p class="slide"><span class="en">Slides 23 and 35</span><span class="th">สไลด์ 23 และ 35</span></p>
+ <h2><span class="en">Homework: Breast Cancer dataset</span><span class="th">การบ้าน: ชุดข้อมูล Breast Cancer</span></h2>
+ <p><span class="en">Dataset: <code>load_breast_cancer</code> (569 tumours, 30 features). Positive class = <b>malignant</b>: <code>y = (data.target == 0).astype(int)</code>. Submit a .pdf with code, plots and short explanations.</span><span class="th">ชุดข้อมูล: <code>load_breast_cancer</code> (เนื้องอก 569 ราย 30 ฟีเจอร์) คลาส positive = <b>malignant (เนื้อร้าย)</b>: <code>y = (data.target == 0).astype(int)</code> ส่งไฟล์ .pdf ที่มีโค้ด กราฟ และคำอธิบายสั้น ๆ</span></p>
+ <div class="grid">
+  <div class="card"><h3>1 · Cross-validation</h3><span class="en">Stratified 75 / 25 split. 5-fold CV accuracy (mean ± std) of kNN (scaled, k = 5) and a Decision Tree (max_depth = 3).</span><span class="th">แบ่ง 75 / 25 แบบ stratified แล้วหา accuracy จาก 5-fold CV (mean ± std) ของ kNN (สเกลแล้ว k = 5) และ Decision Tree (max_depth = 3)</span></div>
+  <div class="card"><h3><span class="en">2 · Tuning</span><span class="th">2 · การจูน</span></h3><span class="en">GridSearchCV for k = 1, 3, …, 29 with <code>scoring="accuracy"</code> and with <code>scoring="recall"</code>. Same k?</span><span class="th">GridSearchCV สำหรับ k = 1, 3, …, 29 ด้วย <code>scoring="accuracy"</code> และ <code>scoring="recall"</code> ได้ k เท่ากันไหม?</span></div>
+  <div class="card"><h3>3 · Confusion matrix</h3><span class="en">For the best model on the test set: compute precision, recall and F1 by hand and check with <code>classification_report</code>. Which error is worse here? Why?</span><span class="th">สำหรับโมเดลที่ดีที่สุดบนชุดทดสอบ: คำนวณ precision, recall และ F1 ด้วยมือ แล้วตรวจกับ <code>classification_report</code> ความผิดพลาดแบบไหนแย่กว่าในงานนี้ เพราะอะไร?</span></div>
+  <div class="card"><h3>4 · Threshold</h3><span class="en">With <code>cross_val_predict</code> probabilities, find the threshold that gives recall ≥ 0.95 with the highest precision.</span><span class="th">ใช้ความน่าจะเป็นจาก <code>cross_val_predict</code> หา threshold ที่ให้ recall ≥ 0.95 โดย precision สูงที่สุด</span></div>
+  <div class="card"><h3>5 · Learning curve</h3><span class="en">Decision Tree with <code>max_depth=None</code> and <code>max_depth=1</code>. Diagnose each.</span><span class="th">Decision Tree ที่ <code>max_depth=None</code> และ <code>max_depth=1</code> วินิจฉัยแต่ละตัว</span></div>
+  <div class="card"><h3><span class="en">Slide 23 · By hand</span><span class="th">สไลด์ 23 · คำนวณด้วยมือ</span></h3><span class="en">The Decision Tree matrix: accuracy, precision, recall, F1. Better or worse than kNN (k = 5)? For what? Warm up in <a href="#practice">practice</a>.</span><span class="th">ตารางของ Decision Tree: accuracy, precision, recall, F1 ดีหรือแย่กว่า kNN (k = 5)? สำหรับงานแบบไหน? ฝึกก่อนได้ที่ <a href="#practice">แบบฝึก</a></span></div>
+ </div>
+ <div class="note"><span class="en">Tip: code lab cells A.2, A.5, B.6 and Part C are templates for questions 1, 2, 4 and 5. Swap the data loading and the model.</span><span class="th">คำแนะนำ: เซลล์ A.2, A.5, B.6 และ Part C ในแล็บโค้ดใช้เป็นแม่แบบของข้อ 1, 2, 4 และ 5 ได้ แค่เปลี่ยนส่วนโหลดข้อมูลและโมเดล</span></div>
+</section>
+
+<div class="pager" id="pager"></div>
+</main>
+</div>
+<footer><span class="en">Interactive material for Topic 4 · 010243418 Artificial Intelligence · Instructor: Asst. Prof. Watcharin Tangsuksant, D.Eng. · RoboFleet robot data is simulated for teaching. Page visits are counted anonymously.</span><span class="th">สื่อการเรียนแบบโต้ตอบ Topic 4 · 010243418 ปัญญาประดิษฐ์ · ผู้สอน: ผศ.ดร.วัชรินทร์ ตั้งสุขสันต์ · ข้อมูลหุ่นยนต์ RoboFleet เป็นข้อมูลจำลองเพื่อการสอน การเข้าชมหน้านี้นับแบบไม่ระบุตัวตน</span></footer>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const f=(x,d=2)=>Number(x).toFixed(d);
+let LANG='en';try{LANG=localStorage.getItem('ai-course-lang')||((navigator.language||'').startsWith('th')?'th':'en')}catch(e){}
+if(LANG!=='th')LANG='en';
+const L=(en,th)=>LANG==='th'?th:en;
+const T=o=>o==null?'':typeof o==='string'?o:(o[LANG]??o.en);
+const redraws=[];
+window.T4={L:()=>LANG,T,on:fn=>redraws.push(fn),data:fetch('data.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})};
+function segOn(seg,btn){$$('button',seg).forEach(b=>b.classList.toggle('on',b===btn))}
+function onSeg(id,fn){const seg=$(id);seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;segOn(seg,b);fn(b.dataset)})}
+const observers=[];
+function chart(svg,draw){const run=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(W>10)draw(W,H)};const ro=new ResizeObserver(run);ro.observe(svg);observers.push(ro);redraws.push(run);return run}
+function lineChart(svg,W,H,o){const m={l:44,r:14,t:12,b:38},iw=W-m.l-m.r,ih=H-m.t-m.b,[x0,x1]=o.xd,[y0,y1]=o.yd,X=v=>m.l+(v-x0)/(x1-x0)*iw,Y=v=>m.t+ih-(v-y0)/(y1-y0)*ih;let s='';
+ o.yt.forEach(t=>s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${o.yf?o.yf(t):t}</text>`);
+ o.xt.filter((t,i)=>W>=520||i%2===0).forEach(t=>s+=`<text x="${X(t)}" y="${H-m.b+16}" text-anchor="middle">${t}</text>`);
+ s+=`<text x="${m.l+iw/2}" y="${H-4}" text-anchor="middle">${esc(o.xl)}</text>`;
+ if(o.base!=null)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(o.base)}" y2="${Y(o.base)}" stroke="var(--mut)" stroke-dasharray="5 4"/>`;
+ if(o.hx!=null)s+=`<line x1="${X(o.hx)}" x2="${X(o.hx)}" y1="${m.t}" y2="${m.t+ih}" stroke="var(--acc)" stroke-width="2" opacity=".45"/>`;
+ o.series.forEach(se=>{s+=`<path d="${se.y.map((v,i)=>(i?'L':'M')+X(o.x[i]).toFixed(1)+','+Y(v).toFixed(1)).join('')}" fill="none" stroke="${se.c}" stroke-width="2.5"/>`;if(se.dots)se.y.forEach((v,i)=>s+=`<circle cx="${X(o.x[i])}" cy="${Y(v)}" r="${o.x[i]===o.hx?6:3}" fill="${o.x[i]===o.hx?se.c:'var(--bg)'}" stroke="${se.c}" stroke-width="2"/>`)});
+ svg.innerHTML=s}
+const bars=(rows,cls='')=>rows.map(r=>`<div class="r"><span>${r[0]}</span><div class="tr"><i class="${r[2]||cls}" style="width:${Math.max(0,r[1])*100}%"></i></div><span class="v">${f(r[1],3)}</span></div>`).join('');
+
+/* ---------- language ---------- */
+function setLang(l){LANG=l;try{localStorage.setItem('ai-course-lang',l)}catch(e){}document.documentElement.lang=l;document.documentElement.dataset.lang=l;$('#lEN').classList.toggle('on',l==='en');$('#lTH').classList.toggle('on',l==='th');$('#lEN').setAttribute('aria-pressed',l==='en');$('#lTH').setAttribute('aria-pressed',l==='th');renderNav();redraws.forEach(fn=>fn())}
+$('#lEN').onclick=()=>setLang('en');$('#lTH').onclick=()=>setLang('th');
+
+/* ---------- routing ---------- */
+const MODS=[
+ ['home',{en:'Start',th:'เริ่มต้น'},{en:'Overview',th:'ภาพรวม'},null],
+ ['recap',{en:'Recap & questions',th:'ทบทวนและคำถาม'},{en:'Which model would you choose?',th:'จะเลือกโมเดลไหน?'},{en:'Foundations',th:'พื้นฐาน'}],
+ ['noisy',{en:'One split is noisy',th:'แบ่งครั้งเดียวแกว่ง'},{en:'Draw splits, watch the score jump',th:'สุ่มแบ่ง ดูคะแนนแกว่ง'},{en:'Cross-validation',th:'Cross-validation'}],
+ ['kfold',{en:'k-fold CV',th:'k-fold CV'},{en:'Run it round by round',th:'รันทีละรอบ'},null],
+ ['strat',{en:'Stratified k-fold',th:'Stratified k-fold'},{en:'Fair folds; which method fits?',th:'fold ที่ยุติธรรม; เลือกวิธีให้เหมาะ'},null],
+ ['tune',{en:'Choosing k with CV',th:'เลือก k ด้วย CV'},{en:'The metric decides the answer',th:'metric เป็นตัวตัดสินคำตอบ'},null],
+ ['trap',{en:'Accuracy trap',th:'กับดัก accuracy'},{en:'A useless model with a high score',th:'โมเดลไร้ประโยชน์ที่คะแนนสูง'},{en:'Metrics',th:'Metric'}],
+ ['cm',{en:'Confusion matrix',th:'Confusion matrix'},{en:'TN, FP, FN, TP; sorting game',th:'TN, FP, FN, TP; เกมจัดกลุ่ม'},null],
+ ['cost',{en:'Cost of errors',th:'ต้นทุนความผิดพลาด'},{en:'Set the prices, find the cheapest model',th:'ตั้งราคา หาโมเดลที่ถูกที่สุด'},null],
+ ['pr',{en:'Precision & recall',th:'Precision และ recall'},{en:'A tug of war you control',th:'เกมชักเย่อที่ปรับเองได้'},null],
+ ['f1',{en:'F1-score',th:'F1-score'},{en:'Why not the normal average?',th:'ทำไมไม่ใช้ค่าเฉลี่ยปกติ?'},null],
+ ['practice',{en:'Metrics by hand',th:'คำนวณด้วยมือ'},{en:'Endless practice with hints',th:'โจทย์ฝึกไม่จำกัด มีคำใบ้'},null],
+ ['compare',{en:'Compare models',th:'เทียบโมเดล'},{en:'Each metric, a different winner',th:'แต่ละ metric ผู้ชนะต่างกัน'},null],
+ ['threshold',{en:'Decision threshold',th:'Decision threshold'},{en:'Mission: catch 70 % of failures',th:'ภารกิจ: จับให้ได้ 70 %'},null],
+ ['report',{en:'Report & scikit-learn',th:'Report และ scikit-learn'},{en:'Tap a number, see its formula',th:'กดตัวเลข ดูที่มา'},null],
+ ['lc',{en:'Learning curve',th:'Learning curve'},{en:'Add robots, make a diagnosis',th:'เพิ่มหุ่นยนต์ แล้ววินิจฉัย'},{en:'Learning curve',th:'Learning curve'}],
+ ['cure',{en:'Diagnosis & checklist',th:'วินิจฉัยและขั้นตอน'},{en:'Symptoms, treatments, full workflow',th:'อาการ วิธีแก้ และขั้นตอนทั้งหมด'},null],
+ ['code',{en:'Code lab',th:'แล็บโค้ด'},{en:'Run the notebook cell by cell, change parameters',th:'รันโน้ตบุ๊กทีละเซลล์ ปรับพารามิเตอร์'},{en:'Hands-on',th:'ปฏิบัติ'}],
+ ['quiz',{en:'Quiz',th:'แบบทดสอบ'},{en:'12 questions',th:'12 ข้อ'},null],
+ ['hw',{en:'Homework',th:'การบ้าน'},{en:'Breast Cancer dataset',th:'ชุดข้อมูล Breast Cancer'},null]];
+const ids=MODS.map(m=>m[0]);let seen=new Set(store.get('t4seen',[]));
+function renderNav(){$('#nav').innerHTML=MODS.map((m,i)=>(m[3]?`<div class="grp">${T(m[3])}</div>`:'')+`<a href="#${m[0]}" data-id="${m[0]}"><span class="n">${i}</span>${T(m[1])}</a>`).join('');
+ $('#mods').innerHTML=MODS.slice(1).map((m,i)=>`<a href="#${m[0]}" data-id="${m[0]}"><b>${i+1}. ${T(m[1])}</b><small>${T(m[2])}</small></a>`).join('');mark()}
+function cur(){const id=location.hash.slice(1);return ids.includes(id)?id:(id.startsWith('cell')?'code':'home')}
+function mark(){const id=cur();$$('#nav a,#mods a').forEach(a=>{a.classList.toggle('on',a.dataset.id===id&&!!a.closest('nav'));a.classList.toggle('seen',seen.has(a.dataset.id))});
+ const n=[...seen].filter(x=>x!=='home').length;$('#progTxt').textContent=L(`${n} of ${ids.length-1} modules explored`,`สำรวจแล้ว ${n} จาก ${ids.length-1} โมดูล`);$('#progBar').style.width=n/(ids.length-1)*100+'%';
+ const i=ids.indexOf(id),p=MODS[i-1],nx=MODS[i+1];$('#pager').innerHTML=(p?`<a href="#${p[0]}"><small>${L('← Previous','← ก่อนหน้า')}</small>${T(p[1])}</a>`:'')+(nx?`<a class="nx" href="#${nx[0]}"><small>${L('Next →','ถัดไป →')}</small>${T(nx[1])}</a>`:'')}
+function show(){const id=cur();$$('main section').forEach(s=>s.classList.toggle('on',s.id===id));seen.add(id);store.set('t4seen',[...seen]);mark();
+ const act=$('#nav a.on');if(act&&innerWidth>900){const nv=$('#nav');nv.scrollTop=act.offsetTop-nv.offsetTop-nv.clientHeight/2}
+ if(act&&innerWidth<=900)act.scrollIntoView({inline:'center',block:'nearest'});
+ const h=location.hash.slice(1);if(h.startsWith('cell')){const el=document.getElementById(h);if(el)setTimeout(()=>el.scrollIntoView({block:'start'}),60)}else window.scrollTo(0,0);
+}
+addEventListener('hashchange',show);
+
+/* ---------- home line + recap steps ---------- */
+const ST=[[{en:'Load',th:'โหลด'},{en:'data + Topic 3 models',th:'ข้อมูล + โมเดล Topic 3'},'cell2'],[{en:'Cross-validation',th:'Cross-validation'},{en:'is the score reliable?',th:'คะแนนเชื่อถือได้ไหม?'},'cell5'],[{en:'Confusion matrix',th:'Confusion matrix'},{en:'which mistakes?',th:'ผิดพลาดแบบไหน?'},'cell14'],[{en:'Precision, recall, F1',th:'Precision, recall, F1'},{en:'compare, move the threshold',th:'เปรียบเทียบ เลื่อน threshold'},'cell16'],[{en:'Learning curve',th:'Learning curve'},{en:'over- or underfitting?',th:'over- หรือ underfitting?'},'cell22']];
+const WF=[{en:'Define the problem',th:'กำหนดปัญหา'},{en:'Collect data',th:'เก็บข้อมูล'},{en:'Preprocess data',th:'เตรียมข้อมูล'},{en:'Train a model',th:'เทรนโมเดล'},{en:'Evaluate',th:'ประเมินผล'},{en:'Deploy',th:'นำไปใช้งาน'}];
+function homeDraw(){$('#homeLine').innerHTML=ST.map((s,i)=>`<a class="st" href="#${s[2]}" style="text-decoration:none"><span class="no">${i+1}</span><b>${T(s[0])}</b><small>${T(s[1])}</small></a>`).join('');
+ $('#wf').innerHTML=WF.map((w,i)=>`<div class="${i===4?'on':''}"><b>${i+1}. ${T(w)}</b>${i===2||i===3?`<small style="color:var(--ok)">Topic ${i} ✔</small>`:i===4?`<small style="color:var(--acc)">${L("Today's focus",'หัวข้อวันนี้')}</small>`:''}</div>`).join('')}
+redraws.push(homeDraw);
+
+/* ---------- sort game ---------- */
+function sortGame(root,buckets,items){let sel=null,score=0,placed=0,tried=new Set(),last=null;
+ const draw=()=>{root.innerHTML=`<div class="pool">${items.map((it,i)=>it.done?'':`<button class="chip${sel===i?' sel':''}" data-i="${i}">${esc(T(it.t))}</button>`).join('')}</div>
+  <div class="buckets">${buckets.map((b,i)=>`<div class="bucket" role="button" tabindex="0" data-b="${i}"><b>${T(b[0])}</b><small>${T(b[1])}</small><div class="in">${items.filter(it=>it.done&&it.a===i).map(it=>`<span>${esc(T(it.s||it.t))}</span>`).join('')}</div></div>`).join('')}</div>
+  <p class="fb ${last?last[0]:''}" aria-live="polite">${last?esc(T(last[1])):''}</p><div class="row"><b>${L('Score','คะแนน')}: ${score} / ${items.length} ${L('correct on first try','ถูกในครั้งแรก')}</b><button class="btn ghost rs">${L('Reset','เริ่มใหม่')}</button></div>`;
+  if(placed===items.length){const p=$('.fb',root);p.textContent=L('All sorted. Nice work!','จัดครบแล้ว เก่งมาก!');p.className='fb ok'}};
+ root.addEventListener('click',e=>{const c=e.target.closest('.chip'),b=e.target.closest('.bucket');
+  if(e.target.closest('.rs')){items.forEach(it=>it.done=false);score=0;placed=0;tried.clear();sel=null;last=null;draw();return}
+  if(c){sel=+c.dataset.i;last=['',{en:'Now tap the box where it belongs.',th:'ตอนนี้กดกล่องที่ถูกต้อง'}];draw();return}
+  if(b){if(sel==null){last=['',{en:'Pick a card first.',th:'เลือกการ์ดก่อน'}];draw();return}
+   const it=items[sel],ok=it.a===+b.dataset.b;
+   if(ok){if(!tried.has(sel))score++;it.done=true;placed++;sel=null;last=['ok',{en:'Correct. '+it.why.en,th:'ถูกต้อง '+it.why.th}];draw()}
+   else{tried.add(sel);last=['no',{en:'Not quite. Hint: '+it.hint.en,th:'ยังไม่ใช่ คำใบ้: '+it.hint.th}];draw();const ch=$(`.chip[data-i="${sel}"]`,root);if(ch){void ch.offsetWidth;ch.classList.add('shake')}}}});
+ root.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('bucket')){e.preventDefault();e.target.click()}});
+ redraws.push(draw);draw()}
+const tx=(en,th)=>({en,th});
+/* ---------- shared pieces for Topic 4 ---------- */
+const pct=(v,d=1)=>`${f(v*100,d)} %`;
+const div=(a,b)=>b?a/b:0;
+const met=(tp,fp,fn,tn)=>{const a=(tp+tn)/(tp+fp+fn+tn),p=div(tp,tp+fp),r=div(tp,tp+fn);return[a,p,r,div(2*p*r,p+r)]};
+/* confusion matrix: v = [tn,fp,fn,tp]; hl = cells to outline */
+const CMN=['TN','FP','FN','TP'];
+function cmHTML(v,hl=[],tap=false){const cell=i=>{const tag=tap?'button':'div';return`<${tag} class="cmc ${i===0||i===3?'g':i===1?'w':'b'}${hl.includes(i)?' hl':''}"${tap?` data-c="${i}"`:''}><b>${v[i]}</b><small>${CMN[i]}</small></${tag}>`};
+ return`<div class="cmx"><span></span><span class="cmh">${L('Predicted OK (0)','ทำนาย OK (0)')}</span><span class="cmh">${L('Predicted FAIL (1)','ทำนาย FAIL (1)')}</span><span class="cmh s">${L('Actual OK (0)','จริง OK (0)')}</span>${cell(0)}${cell(1)}<span class="cmh s">${L('Actual FAIL (1)','จริง FAIL (1)')}</span>${cell(2)}${cell(3)}</div>`}
+const kpi=rows=>rows.map(r=>`<div><small>${r[0]}</small><b${r[2]?` style="color:var(--${r[2]})"`:''}>${r[1]}</b></div>`).join('');
+const note=(el,cls,html)=>{el.className='note '+cls;el.innerHTML=html};
+const onIn=(sel,fn)=>$(sel).addEventListener('input',fn);
+/* test-set counts [TP, FP, FN, TN]; the max_depth = 4 tree is homework (slide 23), so its scores are never shown */
+const MODELS=[[tx('Baseline (always OK)','Baseline (ตอบ OK เสมอ)'),0,0,41,259],[tx('kNN (k = 5)','kNN (k = 5)'),13,7,28,252],[tx('Tree (depth 4, balanced)','ต้นไม้ (ลึก 4, balanced)'),30,50,11,209]];
+const HWNAME=tx('Tree (max_depth = 4)','ต้นไม้ (max_depth = 4)');
+
+/* ---------- recap: pick a model ---------- */
+{let pk=null;const W=[tx('It is right 86 % of the time and catches <b>none</b> of the 41 failures. The line stops 41 times.','ตอบถูก 86 % แต่จับตัวที่เสียได้ <b>0</b> จาก 41 ตัว ไลน์ผลิตหยุด 41 ครั้ง'),tx('The best accuracy, but it catches only about <b>1 failure in 3</b>. 28 robots break down during production.','accuracy ดีที่สุด แต่จับตัวที่เสียได้แค่ราว <b>1 ใน 3</b> หุ่นยนต์ 28 ตัวเสียระหว่างผลิต'),tx('The lowest accuracy, yet it catches almost <b>3 failures in 4</b>. The price is more false alarms.','accuracy ต่ำที่สุด แต่จับตัวที่เสียได้เกือบ <b>3 ใน 4</b> แลกกับการเตือนผิดที่มากขึ้น')];
+ const draw=()=>{$('#pick').innerHTML=MODELS.map((m,i)=>{const s=met(...m.slice(1));return`<button data-i="${i}" class="${pk===i?'on':''}" aria-pressed="${pk===i}"><b>${T(m[0])}</b><span>accuracy<em>${f(s[0],3)}</em></span><span>${L('failures caught','จับตัวที่เสียได้')}<em>${f(s[2],3)}</em></span></button>`}).join('');
+  note($('#pickmsg'),pk==null?'':pk===2?'good':'warn',pk==null?L('The two scores disagree. Choose one, then read what happens on the factory floor.','สองคะแนนให้คำตอบไม่ตรงกัน เลือกหนึ่งตัวแล้วดูว่าจะเกิดอะไรขึ้นในโรงงาน'):T(W[pk])+' '+L('So “best” depends on what a mistake costs.','คำว่า “ดีที่สุด” จึงขึ้นกับว่าความผิดพลาดมีต้นทุนเท่าไร'))};
+ $('#pick').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pk=+b.dataset.i;draw()}});redraws.push(draw)}
+
+/* ---------- sort games ---------- */
+const it=(en,th,a,wen,wth,hen,hth)=>({t:tx(en,th),a,why:tx(wen,wth),hint:tx(hen,hth)});
+sortGame($('#cvGame'),[[tx('Stratified 5-fold','Stratified 5-fold'),tx('the default for classification','ค่าเริ่มต้นของ classification')],[tx('Repeated k-fold','Repeated k-fold'),tx('new shuffles, more scores','สลับใหม่หลายรอบ ได้คะแนนมากขึ้น')],[tx('Group k-fold','Group k-fold'),tx('same robot, same fold','หุ่นยนต์ตัวเดียวกันอยู่ fold เดียวกัน')],[tx('Leave-One-Out','Leave-One-Out'),tx('k = n, one model per sample','k = n หนึ่งโมเดลต่อหนึ่งตัวอย่าง')]],[
+ it('1,200 robots, 1 in 7 fails','หุ่นยนต์ 1,200 ตัว เสีย 1 ใน 7',0,'Every fold keeps the 13.7 % failure ratio.','ทุก fold มีสัดส่วนตัวที่เสีย 13.7 % เท่ากัน','The classes are imbalanced.','คลาสไม่สมดุล'),
+ it('Only 18 test parts were ever measured','มีชิ้นงานที่วัดไว้แค่ 18 ชิ้น',3,'With so little data, train on 17 and validate on 1, 18 times.','ข้อมูลน้อยมาก จึงเทรนด้วย 17 ชิ้น วัดผล 1 ชิ้น ทำ 18 รอบ','The dataset is tiny.','ข้อมูลน้อยมาก'),
+ it('Each robot appears in 50 rows of the log','หุ่นยนต์แต่ละตัวมี 50 แถวในบันทึก',2,'Otherwise the model “recognises” the robot: leakage.','ไม่อย่างนั้นโมเดลจะ “จำ” หุ่นยนต์ได้ ซึ่งคือ leakage','Rows from one robot are not independent.','แถวจากหุ่นยนต์ตัวเดียวกันไม่เป็นอิสระต่อกัน'),
+ it('You can afford 3× the computing time for a steadier mean','ยอมใช้เวลาคำนวณ 3 เท่าเพื่อค่าเฉลี่ยที่นิ่งขึ้น',1,'5 folds × 3 repeats = 15 scores.','5 fold × 3 รอบ = 15 คะแนน','Same folds idea, done several times.','ใช้หลักการเดิมแต่ทำหลายรอบ')]);
+sortGame($('#cmGame'),[['TN','ทำนาย OK ถูก','said OK, right'],['FP','เตือนผิด','false alarm'],['FN','พลาด','missed failure'],['TP','จับได้','failure caught']].map(b=>[tx(b[0],b[0]),tx(b[2],b[1])]),[
+ it('Model: FAIL. The robot broke down that night.','โมเดล: FAIL หุ่นยนต์เสียคืนนั้นจริง',3,'It said positive and was right.','ตอบ positive และตอบถูก','What did the model say? Was it right?','โมเดลตอบอะไร? ตอบถูกไหม?'),
+ it('Model: OK. The robot stopped the line at 3 a.m.','โมเดล: OK แต่หุ่นยนต์ทำไลน์หยุดตอนตีสาม',2,'It said negative and was wrong: a missed failure.','ตอบ negative และตอบผิด: พลาดตัวที่เสีย','The model said OK, so it is a “negative”.','โมเดลตอบ OK จึงเป็น “negative”'),
+ it('Model: FAIL. The technician found nothing wrong.','โมเดล: FAIL แต่ช่างตรวจแล้วไม่พบปัญหา',1,'It said positive and was wrong: a false alarm.','ตอบ positive และตอบผิด: เตือนผิด','The model said FAIL, so it is a “positive”.','โมเดลตอบ FAIL จึงเป็น “positive”'),
+ it('Model: OK. The robot worked all week.','โมเดล: OK หุ่นยนต์ทำงานได้ทั้งสัปดาห์',0,'It said negative and was right.','ตอบ negative และตอบถูก','What did the model say? Was it right?','โมเดลตอบอะไร? ตอบถูกไหม?'),
+ it('Camera flags a part as defective. The part is fine.','กล้องบอกว่าชิ้นงานมีตำหนิ แต่ชิ้นงานปกติ',1,'Positive = defective. The alarm was wrong.','positive = มีตำหนิ คำเตือนผิด','Here the positive class is “defective”.','ที่นี่คลาส positive คือ “มีตำหนิ”'),
+ it('Test says healthy. The patient is ill.','ผลตรวจบอกว่าปกติ แต่ผู้ป่วยเป็นโรค',2,'Positive = disease. The test missed it.','positive = เป็นโรค ผลตรวจพลาดไป','Here the positive class is “disease”.','ที่นี่คลาส positive คือ “เป็นโรค”')]);
+sortGame($('#costGame'),[[tx('FN is worse','FN แย่กว่า'),tx('missing a positive hurts most → recall','พลาด positive เสียหายที่สุด → recall')],[tx('FP is worse','FP แย่กว่า'),tx('a wrong alarm hurts most → precision','เตือนผิดเสียหายที่สุด → precision')]],[
+ it('Predictive maintenance: robot will fail','ซ่อมบำรุงเชิงคาดการณ์: หุ่นยนต์จะเสีย',0,'The line stops.','ไลน์ผลิตหยุด','What happens if you miss it?','ถ้าพลาดจะเกิดอะไรขึ้น?'),
+ it('Spam filter: message is spam','ตัวกรองสแปม: อีเมลเป็นสแปม',1,'A real email is lost.','อีเมลจริงหายไป','What happens to a good email that is flagged?','อีเมลดีที่ถูกเตือนจะเป็นอย่างไร?'),
+ it('Quality inspection: part is defective','ตรวจคุณภาพ: ชิ้นงานมีตำหนิ',0,'The defect ships to the customer.','ของเสียถูกส่งถึงลูกค้า','What happens if you miss it?','ถ้าพลาดจะเกิดอะไรขึ้น?'),
+ it('Medical screening: patient has the disease','ตรวจคัดกรองโรค: ผู้ป่วยเป็นโรค',0,'The patient is not treated.','ผู้ป่วยไม่ได้รับการรักษา','What happens if you miss it?','ถ้าพลาดจะเกิดอะไรขึ้น?')]);
+sortGame($('#cureGame'),[[tx('High bias','High bias'),tx('underfitting','underfitting')],[tx('High variance','High variance'),tx('overfitting','overfitting')],[tx('Good fit','Good fit'),tx('stop tuning','หยุดจูน')]],[
+ it('Both scores low, small gap','ทั้งสองคะแนนต่ำ ช่องว่างแคบ',0,'The model is too simple for the pattern.','โมเดลง่ายเกินไปสำหรับรูปแบบในข้อมูล','It does badly even on data it has seen.','แม้แต่ข้อมูลที่เคยเห็นก็ยังทำได้ไม่ดี'),
+ it('Training 1.00, validation much lower','training 1.00 แต่ validation ต่ำกว่ามาก',1,'A big gap means it memorised the training set.','ช่องว่างกว้างแปลว่าจำชุดเทรน','Look at the gap.','ดูที่ช่องว่าง'),
+ it('Both scores high, small gap','ทั้งสองคะแนนสูง ช่องว่างแคบ',2,'Re-fit on all training data and test once.','fit ใหม่บนข้อมูลเทรนทั้งหมด แล้วทดสอบครั้งเดียว','Nothing is wrong here.','ไม่มีอะไรผิดปกติ'),
+ it('Treatment: collect more training data','วิธีแก้: เก็บข้อมูลเทรนเพิ่ม',1,'More data shrinks the gap. It does not help a model that is too simple.','ข้อมูลเพิ่มช่วยลดช่องว่าง แต่ไม่ช่วยโมเดลที่ง่ายเกินไป','Which problem gets smaller as n grows?','ปัญหาไหนลดลงเมื่อ n เพิ่ม?'),
+ it('Treatment: a deeper tree or better features','วิธีแก้: ต้นไม้ลึกขึ้น หรือฟีเจอร์ที่ดีขึ้น',0,'Give the model more power.','เพิ่มความสามารถให้โมเดล','This makes the model more complex.','วิธีนี้ทำให้โมเดลซับซ้อนขึ้น'),
+ it('Treatment: a shallower tree, larger k, pruning','วิธีแก้: ต้นไม้ตื้นลง k ใหญ่ขึ้น หรือ pruning',1,'A simpler model memorises less.','โมเดลที่ง่ายขึ้นจะจำน้อยลง','This makes the model simpler.','วิธีนี้ทำให้โมเดลง่ายขึ้น')]);
+
+/* ---------- ordering game ---------- */
+{const S=[tx('Split train / test once. Lock the test set.','แบ่ง train / test ครั้งเดียว แล้วล็อกชุดทดสอบ'),tx('Compare every model with a baseline.','เทียบทุกโมเดลกับ baseline'),tx('Use stratified k-fold CV on the training set to choose models and hyperparameters.','ใช้ stratified k-fold CV บนชุดเทรนเพื่อเลือกโมเดลและ hyperparameter'),tx('Pick the metric that matches the cost of errors.','เลือก metric ที่ตรงกับต้นทุนของความผิดพลาด'),tx('Check the learning curve: underfitting or overfitting?','ดู learning curve: underfitting หรือ overfitting?'),tx('Re-fit the best model and test once.','fit โมเดลที่ดีที่สุดใหม่ แล้วทดสอบครั้งเดียว')],mix=[3,5,1,0,4,2];let n=0,msg=null;
+ const draw=()=>{$('#ordGame').innerHTML=`<ol class="ord">${S.slice(0,n).map(s=>`<li>${T(s)}</li>`).join('')}</ol><div class="pool">${mix.filter(i=>i>=n).map(i=>`<button class="chip" data-i="${i}">${T(S[i])}</button>`).join('')}</div><p class="fb ${n===6?'ok':msg?'no':''}" aria-live="polite">${n===6?L('That is the whole workflow, in the order of slide 33.','ครบทุกขั้นตอน ตามลำดับในสไลด์ 33'):msg?T(msg):''}</p>${n?`<button class="btn ghost rs">${L('Reset','เริ่มใหม่')}</button>`:''}`};
+ const H=[tx('Something must be locked away before anything else.','มีบางอย่างที่ต้องล็อกไว้ก่อนทำอย่างอื่น'),tx('Before comparing models with each other, what is the lazy reference?','ก่อนเทียบโมเดลกันเอง ต้องมีตัวอ้างอิงแบบขี้เกียจก่อน'),tx('How do you get reliable scores without the test set?','จะได้คะแนนที่เชื่อถือได้โดยไม่ใช้ชุดทดสอบอย่างไร?'),tx('CV gives you scores. Which score matters here?','CV ให้คะแนนมาแล้ว คะแนนไหนสำคัญกับงานนี้?'),tx('Before the final test, check the model’s health.','ก่อนทดสอบจริง ตรวจสุขภาพโมเดลก่อน'),tx('One step left.','เหลือขั้นตอนเดียว')];
+ $('#ordGame').addEventListener('click',e=>{if(e.target.closest('.rs')){n=0;msg=null;return draw()}const b=e.target.closest('.chip');if(!b)return;if(+b.dataset.i===n){n++;msg=null}else msg=tx('Not yet. '+H[n].en,'ยังไม่ใช่ '+H[n].th);draw()});redraws.push(draw)}
+
+/* ---------- accuracy trap ---------- */
+function trDraw(){const v=+$('#tr').value;$('#trv').textContent=v;$('#trpie').innerHTML=Array.from({length:100},(_,i)=>`<i class="${i>=100-v?'p':''}"></i>`).join('');
+ $('#trk').innerHTML=kpi([['accuracy',`${100-v} %`],[L('failures caught','จับตัวที่เสียได้'),`0 / ${v}`,'bad']]);
+ note($('#trmsg'),v<=20?'bad':v<40?'warn':'',v<=20?L(`<b>The trap.</b> ${100-v} % sounds excellent, but the model learned nothing and misses every failure. The rarer the failure, the better this useless model looks. RoboFleet: 259 / 300 = 0.863.`,`<b>กับดัก</b> ${100-v} % ฟังดูดีมาก แต่โมเดลไม่ได้เรียนรู้อะไรและพลาดทุกตัวที่เสีย ยิ่งตัวที่เสียพบน้อย โมเดลไร้ประโยชน์นี้ยิ่งดูดี RoboFleet: 259 / 300 = 0.863`):v<40?L('Still misleading: always compare accuracy with this baseline.','ยังชวนให้เข้าใจผิด: ต้องเทียบ accuracy กับ baseline นี้เสมอ'):L('With nearly balanced classes, “always OK” scores close to 50 %. Now accuracy tells you something.','เมื่อคลาสเกือบสมดุล การตอบ “OK” เสมอได้ราว 50 % ตอนนี้ accuracy จึงมีความหมาย'))}
+onIn('#tr',trDraw);redraws.push(trDraw);
+
+/* ---------- confusion matrix ---------- */
+{let c=2;const X=[tx('<b>TN = 252, true negative.</b> The model said OK and the robot was OK. 252 healthy robots are left alone.','<b>TN = 252, true negative</b> โมเดลตอบ OK และหุ่นยนต์ปกติจริง หุ่นยนต์ปกติ 252 ตัวไม่ถูกรบกวน'),tx('<b>FP = 7, false positive.</b> The model said FAIL but the robot was fine: 7 wasted inspections.','<b>FP = 7, false positive</b> โมเดลตอบ FAIL แต่หุ่นยนต์ปกติ: เสียเวลาตรวจ 7 ครั้ง'),tx('<b>FN = 28, false negative.</b> The model said OK but the robot failed: 28 line stops. For maintenance this is the expensive box.','<b>FN = 28, false negative</b> โมเดลตอบ OK แต่หุ่นยนต์เสีย: ไลน์หยุด 28 ครั้ง ช่องนี้แพงที่สุดสำหรับงานซ่อมบำรุง'),tx('<b>TP = 13, true positive.</b> The model said FAIL and the robot failed: 13 of 41 failures caught in time.','<b>TP = 13, true positive</b> โมเดลตอบ FAIL และหุ่นยนต์เสียจริง: จับได้ทัน 13 จาก 41 ตัว')];
+ const draw=()=>{$('#cmk5').innerHTML=cmHTML([252,7,28,13],[c],true);note($('#cmmsg'),c===2?'bad':c===1?'warn':'good',T(X[c])+`<br><br>${L('Rows','แถว')}: 252 + 7 = <b>259 OK</b>, 28 + 13 = <b>41 FAIL</b><br>${L('Columns','คอลัมน์')}: 252 + 28 = <b>280</b> ${L('predicted OK','ทำนายว่า OK')}, 7 + 13 = <b>20</b> ${L('alarms','คำเตือน')}<br>Accuracy = (252 + 13) / 300 = <b>0.883</b>`)};
+ $('#cmk5').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){c=+b.dataset.c;draw()}});redraws.push(draw)}
+
+/* ---------- cost ---------- */
+function costDraw(){const a=+$('#cfn').value,b=+$('#cfp').value,fm=v=>v.toLocaleString('en-US'),B=L('baht','บาท');$('#cfnv').textContent=`${fm(a)} ${B}`;$('#cfpv').textContent=`${fm(b)} ${B}`;
+ const R=MODELS.map(m=>({n:T(m[0]),fn:m[3],fp:m[2],c:m[3]*a+m[2]*b})),mx=Math.max(1,...R.map(r=>r.c)),mn=Math.min(...R.map(r=>r.c)),w=R.filter(r=>r.c===mn);
+ $('#cbars').innerHTML=R.map(r=>`<div class="r"><span>${r.n}<small>${r.fn} FN · ${r.fp} FP</small></span><div class="tr"><i class="${r.c===mn?'':'n'}" style="width:${r.c/mx*100}%"></i></div><span class="v">${fm(r.c)}</span></div>`).join('');
+ const i=R.indexOf(w[0]);note($('#cmsg'),w.length>1?'':i===2?'good':'warn',w.length>1?L('A tie. Move a slider.','เท่ากัน ลองเลื่อนอีกครั้ง'):i===2?L(`Cheapest: <b>${w[0].n}</b>, the model with the <b>lowest accuracy</b>. Missing a failure is expensive, so catching more is worth the extra inspections.`,`ถูกที่สุด: <b>${w[0].n}</b> ซึ่งเป็นโมเดลที่ <b>accuracy ต่ำที่สุด</b> เมื่อการพลาดมีราคาแพง การจับให้ได้มากขึ้นจึงคุ้มกับการตรวจที่เพิ่ม`):i===1?L(`Cheapest: <b>${w[0].n}</b>. False alarms now cost enough that a cautious model wins.`,`ถูกที่สุด: <b>${w[0].n}</b> การเตือนผิดแพงพอที่โมเดลซึ่งระมัดระวังจะชนะ`):L(`Cheapest: <b>${w[0].n}</b>. When alarms cost far more than breakdowns, never raising one is cheapest. Is that realistic for a factory?`,`ถูกที่สุด: <b>${w[0].n}</b> ถ้าคำเตือนแพงกว่าการเสียมาก การไม่เตือนเลยถูกที่สุด แต่โรงงานจริงเป็นแบบนั้นไหม?`))}
+['#cfn','#cfp'].forEach(s=>onIn(s,costDraw));redraws.push(costDraw);
+
+/* ---------- precision and recall ---------- */
+{let foc='R';const PRE=[[tx('kNN (k = 5)','kNN (k = 5)'),13,7],[tx('Balanced tree','ต้นไม้ balanced'),30,50],[tx('Flag every robot','เตือนทุกตัว'),41,259],[tx('Flag only the most obvious','เตือนเฉพาะตัวที่ชัดที่สุด'),1,0],[tx('Never flag','ไม่เตือนเลย'),0,0]];
+ const draw=()=>{const tp=+$('#ptp').value,fp=+$('#pfp').value,fn=41-tp,tn=259-fp,[,p,r]=met(tp,fp,fn,tn);$('#ptpv').textContent=`${tp} / 41`;$('#pfpv').textContent=fp;
+  $('#prPre').innerHTML=PRE.map((x,i)=>`<button class="chip${x[1]===tp&&x[2]===fp?' sel':''}" data-i="${i}">${T(x[0])}</button>`).join('');
+  $('#prcm').innerHTML=cmHTML([tn,fp,fn,tp],foc==='P'?[1,3]:[2,3]);
+  $('#fxP').className='fx'+(foc==='P'?' on':'');$('#fxR').className='fx'+(foc==='R'?' on':'');
+  $('#fxP').innerHTML=`<span>Precision = ${tp} / (${tp} + ${fp})</span><b>${tp+fp?f(p,3):L('undefined','หาค่าไม่ได้')}</b>`;$('#fxR').innerHTML=`<span>Recall = ${tp} / (${tp} + ${fn})</span><b>${f(r,3)}</b>`;
+  note($('#prmsg'),p>=.6&&r>=.6?'good':'warn',tp+fp===0?L('No alarms at all: recall is 0 and precision is 0 / 0. scikit-learn reports 0.','ไม่มีคำเตือนเลย: recall เป็น 0 และ precision เป็น 0 / 0 scikit-learn จะรายงานเป็น 0'):r===1&&p<.2?L(`Recall is perfect because <b>everything</b> is flagged, but only ${f(p*100,0)} of every 100 alarms are real. Nobody will trust it.`,`recall สมบูรณ์แบบเพราะเตือน<b>ทุกตัว</b> แต่คำเตือน 100 ครั้งเป็นจริงแค่ ${f(p*100,0)} ครั้ง ไม่มีใครเชื่อ`):p>.9&&r<.2?L(`Every alarm can be trusted, but ${fn} failures slip through.`,`คำเตือนเชื่อถือได้ แต่ตัวที่เสียหลุดไป ${fn} ตัว`):p>=.6&&r>=.6?L('Both high: the model you would like to have. Real models must usually give up one to gain the other.','สูงทั้งคู่: โมเดลในฝัน โมเดลจริงมักต้องยอมลดค่าหนึ่งเพื่อเพิ่มอีกค่า'):L(`Of 10 alarms, about <b>${f(p*10,0)}</b> are real. Of 10 failures, about <b>${f(r*10,0)}</b> are caught.`,`คำเตือน 10 ครั้ง เป็นจริงราว <b>${f(p*10,0)}</b> ครั้ง ตัวที่เสีย 10 ตัว จับได้ราว <b>${f(r*10,0)}</b> ตัว`))};
+ $('#prPre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=PRE[b.dataset.i];$('#ptp').value=x[1];$('#pfp').value=x[2];draw()});
+ $('#fxP').onclick=()=>{foc='P';draw()};$('#fxR').onclick=()=>{foc='R';draw()};['#ptp','#pfp'].forEach(s=>onIn(s,draw));redraws.push(draw)}
+
+/* ---------- F1 ---------- */
+{let geo;const draw=chart($('#f1svg'),(W,H)=>{const p=+$('#f1p').value,r=+$('#f1r').value,F=div(2*p*r,p+r),F2=div(5*p*r,4*p+r),av=(p+r)/2;$('#f1pv').textContent=f(p);$('#f1rv').textContent=f(r);
+  $('#f1b').innerHTML=bars([['Precision',p],['Recall',r],[L('Normal average','ค่าเฉลี่ยปกติ'),av,'n'],['<b>F1</b>',F,'a'],['F2',F2,'a']]);
+  note($('#f1msg'),av-F>.15?'warn':'',`F1 = 2 × ${f(p)} × ${f(r)} / (${f(p)} + ${f(r)}) = <b>${f(F,3)}</b><br>`+(av-F>.15?L(`The normal average says ${f(av)}, which hides the weak side. F1 is pulled toward the lower value.`,`ค่าเฉลี่ยปกติบอก ${f(av)} ซึ่งซ่อนด้านที่อ่อน ส่วน F1 จะถูกดึงเข้าหาค่าที่ต่ำกว่า`):L('Precision and recall are close, so F1 is close to the average.','precision กับ recall ใกล้กัน F1 จึงใกล้ค่าเฉลี่ย')));
+  const m={l:44,r:12,t:10,b:36},s=Math.min(W-m.l-m.r,H-m.t-m.b),n=20,c=s/n,X=v=>m.l+v*s,Y=v=>m.t+(1-v)*s;geo={X,Y,s,m};let g='';
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const a=(i+.5)/n,b=(j+.5)/n;g+=`<rect x="${X(i/n)}" y="${Y((j+1)/n)}" width="${c}" height="${c}" shape-rendering="crispEdges" fill="var(--teal)" opacity="${(.05+.9*2*a*b/(a+b)).toFixed(3)}"/>`}
+  [0,.5,1].forEach(t=>g+=`<text x="${X(t)}" y="${m.t+s+16}" text-anchor="middle">${t}</text><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`);
+  g+=`<text x="${X(.5)}" y="${m.t+s+32}" text-anchor="middle">precision</text><text transform="translate(12 ${Y(.5)}) rotate(-90)" text-anchor="middle">recall</text><circle cx="${X(p)}" cy="${Y(r)}" r="9" fill="var(--acc)" stroke="var(--bg)" stroke-width="3"/>`;$('#f1svg').innerHTML=g});
+ const put=e=>{if(!geo)return;const b=$('#f1svg').getBoundingClientRect(),cl=v=>Math.max(0,Math.min(1,v));$('#f1p').value=cl((e.clientX-b.left-geo.m.l)/geo.s);$('#f1r').value=cl(1-(e.clientY-b.top-geo.m.t)/geo.s);draw()};let d=false;
+ $('#f1svg').addEventListener('pointerdown',e=>{d=true;$('#f1svg').setPointerCapture(e.pointerId);put(e)});$('#f1svg').addEventListener('pointermove',e=>d&&put(e));['pointerup','pointercancel'].forEach(t=>$('#f1svg').addEventListener(t,()=>d=false));['#f1p','#f1r'].forEach(s=>onIn(s,draw))}
+
+/* ---------- practice ---------- */
+{let q,st,val,sol;const N=['Accuracy','Precision','Recall','F1-score'],rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+ const mk=()=>{do{const pos=rnd(20,80),neg=rnd(4,12)*20-pos+100,tp=rnd(Math.ceil(pos*.25),Math.floor(pos*.9)),fp=rnd(3,Math.floor(neg*.3));q=[neg-fp,fp,pos-tp,tp]}while(q[0]===246&&q[3]===17);st=[0,0,0,0];val=['','','',''];sol=false;$('#pcfb').textContent=''};
+ const ans=()=>met(q[3],q[1],q[2],q[0]);
+ const draw=()=>{const [tn,fp,fn,tp]=q,a=ans();$('#pccm').innerHTML=cmHTML(q);$('#pcin').innerHTML=N.map((n,i)=>`<label>${n}<input type="text" inputmode="decimal" id="pc${i}" value="${esc(val[i])}" placeholder="0.000" class="${st[i]===1?'ok':st[i]===-1?'no':''}" autocomplete="off"></label>`).join('');
+  $('#pcw').hidden=!sol;$('#pcw').innerHTML=`Accuracy = (${tp} + ${tn}) / ${tp+tn+fp+fn} = <b>${f(a[0],3)}</b><br>Precision = ${tp} / (${tp} + ${fp}) = <b>${f(a[1],3)}</b><br>Recall = ${tp} / (${tp} + ${fn}) = <b>${f(a[2],3)}</b><br>F1 = 2 × ${f(a[1],3)} × ${f(a[2],3)} / (${f(a[1],3)} + ${f(a[2],3)}) = <b>${f(a[3],3)}</b>`};
+ $('#pcin').addEventListener('input',e=>{val[+e.target.id.slice(2)]=e.target.value});
+ const check=()=>{const a=ans();st=val.map((v,i)=>{const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?0:Math.abs(x-a[i])<=.0021?1:-1});draw();const ok=st.filter(x=>x===1).length,bad=st.findIndex(x=>x===-1);
+  const hint=[tx('Accuracy counts both correct boxes, TP and TN, over all robots.','accuracy นับช่องที่ถูกทั้งสอง คือ TP และ TN หารด้วยทั้งหมด'),tx('Precision uses the “Predicted FAIL” column.','precision ใช้คอลัมน์ “ทำนาย FAIL”'),tx('Recall uses the “Actual FAIL” row.','recall ใช้แถว “จริง FAIL”'),tx('F1 needs your precision and recall. Keep 3 decimals or more until the end.','F1 ใช้ precision และ recall ให้เก็บทศนิยมอย่างน้อย 3 ตำแหน่งจนจบ')];
+  $('#pcfb').className='fb '+(ok===4?'ok':bad>=0?'no':'');$('#pcfb').textContent=ok===4?L('All four correct. You are ready for slide 23.','ถูกทั้งสี่ข้อ พร้อมทำสไลด์ 23 แล้ว'):bad>=0?`${ok} / 4. `+T(hint[bad]):L(`${ok} of 4 filled in and correct. Complete the rest.`,`ถูกแล้ว ${ok} จาก 4 กรอกที่เหลือให้ครบ`)};
+ $('#pcChk').onclick=check;$('#pcin').addEventListener('keydown',e=>{if(e.key==='Enter')check()});$('#pcSol').onclick=()=>{sol=!sol;draw()};$('#pcNew').onclick=()=>{mk();draw()};mk();redraws.push(()=>{$('#pcfb').textContent='';draw()})}
+
+/* ---------- compare ---------- */
+{let m=0;const W=[tx('<b>Accuracy</b> crowns the kNN, only 2 points above a baseline that catches nothing.','<b>Accuracy</b> เลือก kNN ซึ่งสูงกว่า baseline ที่จับอะไรไม่ได้เลยแค่ 2 จุด'),tx('<b>Precision</b> crowns the kNN: 13 of its 20 alarms are real.','<b>Precision</b> เลือก kNN: คำเตือน 20 ครั้งเป็นจริง 13 ครั้ง'),tx('<b>Recall</b> crowns the balanced tree: 30 of 41 failures caught.','<b>Recall</b> เลือกต้นไม้ balanced: จับได้ 30 จาก 41 ตัว'),tx('<b>F1</b> crowns the balanced tree. For maintenance, a missed failure costs far more than a false alarm, so choose by recall or F1.','<b>F1</b> เลือกต้นไม้ balanced สำหรับงานซ่อมบำรุง การพลาดแพงกว่าเตือนผิดมาก จึงควรเลือกด้วย recall หรือ F1')];
+ const draw=()=>{const R=MODELS.map(x=>met(...x.slice(1))),best=[0,1,2,3].map(j=>Math.max(...R.map(r=>r[j])));
+  $('#cob').innerHTML=R.map((r,i)=>`<div class="r"><span>${T(MODELS[i][0])}</span><div class="tr"><i class="${r[m]===best[m]?'a':''}" style="width:${r[m]*100}%"></i></div><span class="v">${f(r[m],3)}</span></div>`).join('')+`<div class="r"><span>${T(HWNAME)}</span><span class="hwb">${L('your homework (slide 23)','การบ้านของคุณ (สไลด์ 23)')}</span><span class="v">?</span></div>`;
+  note($('#comsg'),m>1?'good':'warn',T(W[m]));
+  $('#cot').innerHTML=`<tr><th>${L('Model','โมเดล')}</th>${['TP','FP','FN','TN','Accuracy','Precision','Recall','F1'].map(x=>`<th class="num">${x}</th>`).join('')}</tr>`+MODELS.map((x,i)=>`<tr><td>${T(x[0])}</td>${x.slice(1).map(v=>`<td class="num">${v}</td>`).join('')}${R[i].map((v,j)=>`<td class="num${v===best[j]?' chg':''}">${f(v,3)}</td>`).join('')}</tr>`).join('')+`<tr><td>${T(HWNAME)}</td>${[17,13,24,246].map(v=>`<td class="num">${v}</td>`).join('')}<td class="num" colspan="4"><a href="#practice">${L('compute it yourself','คำนวณเอง')}</a></td></tr>`};
+ onSeg('#coSeg',d=>{m=+d.m;draw()});redraws.push(draw)}
+
+/* ---------- classification report ---------- */
+{let s='1p';
+ const p0=252/280,r0=252/259,f0=2*p0*r0/(p0+r0),p1=.65,r1=13/41,f1=2*p1*r1/(p1+r1),mc=(a,b)=>(a+b)/2,wt=(a,b)=>(a*259+b*41)/300;
+ const C={'0p':[p0,`TN / (TN + FN) = 252 / (252 + 28)`],'0r':[r0,'TN / (TN + FP) = 252 / 259'],'0f':[f0,`2 × ${f(p0,3)} × ${f(r0,3)} / (${f(p0,3)} + ${f(r0,3)})`],'0s':[259,''],'1p':[p1,'TP / (TP + FP) = 13 / (13 + 7)'],'1r':[r1,'TP / (TP + FN) = 13 / (13 + 28)'],'1f':[f1,`2 × 0.650 × 0.317 / (0.650 + 0.317)`],'1s':[41,''],'af':[265/300,'(252 + 13) / 300'],'as':[300,''],'mp':[mc(p0,p1),`(${f(p0,2)} + ${f(p1,2)}) / 2`],'mr':[mc(r0,r1),`(${f(r0,3)} + ${f(r1,3)}) / 2`],'mf':[mc(f0,f1),`(${f(f0,3)} + ${f(f1,3)}) / 2`],'ms':[300,''],'wp':[wt(p0,p1),`(259 × ${f(p0,2)} + 41 × ${f(p1,2)}) / 300`],'wr':[wt(r0,r1),`(259 × ${f(r0,3)} + 41 × ${f(r1,3)}) / 300`],'wf':[wt(f0,f1),`(259 × ${f(f0,3)} + 41 × ${f(f1,3)}) / 300`],'ws':[300,'']};
+ const R=[['0','0'],['1','1'],['accuracy','a'],['macro avg','m'],['weighted avg','w']],CN={p:'precision',r:'recall',f:'f1-score',s:'support'};
+ const X={0:tx('Row 0 treats <b>OK</b> as the positive class.','แถว 0 ถือว่า <b>OK</b> เป็นคลาส positive'),1:tx('Row 1 is our positive class, <b>FAIL</b>: the numbers you compute by hand.','แถว 1 คือคลาส positive ของเรา <b>FAIL</b>: ตัวเลขที่คำนวณด้วยมือ'),a:tx('Accuracy: all correct predictions over all robots.','Accuracy: ทายถูกทั้งหมดหารด้วยหุ่นยนต์ทั้งหมด'),m:tx('<b>macro</b>: the plain average of the two classes. The rare class counts as much as the common one.','<b>macro</b>: ค่าเฉลี่ยธรรมดาของสองคลาส คลาสที่พบน้อยมีน้ำหนักเท่าคลาสที่พบมาก'),w:tx('<b>weighted</b>: an average weighted by support, so the common class dominates.','<b>weighted</b>: ค่าเฉลี่ยถ่วงน้ำหนักด้วย support คลาสที่พบมากจึงมีผลมากกว่า')};
+ const draw=()=>{$('#rpt').innerHTML=`<tr><th></th>${Object.values(CN).map(c=>`<th class="num">${c}</th>`).join('')}</tr>`+R.map(r=>`<tr><td><code>${r[0]}</code></td>${'prfs'.split('').map(c=>{const k=r[1]+c,v=C[k];return`<td class="num">${v?`<button class="cellb${k===s?' on':''}" data-k="${k}">${c==='s'?v[0]:f(v[0])}</button>`:''}</td>`}).join('')}</tr>`).join('');
+  const v=C[s],sp=s[1]==='s';note($('#rpmsg'),'',sp?L(`<b>support</b>: the number of <b>actual</b> robots in ${s[0]==='0'?'class OK':s[0]==='1'?'class FAIL':'the test set'}, ${v[0]}.`,`<b>support</b>: จำนวนหุ่นยนต์<b>จริง</b>ใน${s[0]==='0'?'คลาส OK':s[0]==='1'?'คลาส FAIL':'ชุดทดสอบ'} คือ ${v[0]}`):`<b>${s[0]==='a'?'accuracy':CN[s[1]]}</b> = ${v[1]} = <b>${f(v[0],3)}</b><br>${T(X[s[0]])}`)};
+ $('#rpt').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){s=b.dataset.k;draw()}});redraws.push(draw)}
+{let sw=0;const draw=()=>{const a=sw?'y_pred, y_test':'y_test, y_pred';$('#arcode').textContent=`precision_score(${a})   # ${sw?'0.317':'0.650'}\nrecall_score(${a})      # ${sw?'0.650':'0.317'}\nf1_score(${a})          # 0.426`;
+ note($('#armsg'),sw?'bad':'good',sw?L('Swapped: precision and recall change places, with <b>no error message</b>. F1 is the same either way, so it will not warn you.','สลับแล้ว: precision กับ recall สลับที่กันโดย<b>ไม่มีข้อความแจ้งข้อผิดพลาด</b> F1 ได้ค่าเท่าเดิม จึงไม่ช่วยเตือน'):L('Correct order: the truth first, then the prediction. By default these functions score class 1 (<code>pos_label=1</code>).','ลำดับถูกต้อง: ค่าจริงก่อน แล้วค่าทำนาย ฟังก์ชันเหล่านี้คิดคะแนนของคลาส 1 เป็นค่าเริ่มต้น (<code>pos_label=1</code>)'))};
+ onSeg('#arSeg',d=>{sw=+d.s;draw()});redraws.push(draw)}
+
+/* ---------- modules that need the precomputed runs ---------- */
+$('#kfK').innerHTML=Array.from({length:16},(_,i)=>`<option${i===2?' selected':''}>${2*i+1}</option>`).join('');
+T4.data.then(D=>{const base=D.base;
+ /* noisy split */
+ {let mode='strat',n=1;const pool=()=>mode==='strat'?D.strat[5]:D.plain[5];
+  const draw=chart($('#nssvg'),(W,H)=>{const P=pool().slice(0,n),m={l:14,r:14,t:16,b:40},lo=.84,hi=.92,X=v=>m.l+(v-lo)/(hi-lo)*(W-m.l-m.r),y0=H-m.b;let s=`<line x1="${m.l}" x2="${W-m.r}" y1="${y0}" y2="${y0}" stroke="var(--mut)"/>`;
+   for(let t=84;t<=92;t+=2)s+=`<text x="${X(t/100)}" y="${y0+18}" text-anchor="middle">${f(t/100)}</text><line x1="${X(t/100)}" x2="${X(t/100)}" y1="${m.t}" y2="${y0}" stroke="var(--line)"/>`;
+   s+=`<text x="${W/2}" y="${H-4}" text-anchor="middle">validation accuracy</text><line x1="${X(base)}" x2="${X(base)}" y1="${m.t}" y2="${y0}" stroke="var(--mut)" stroke-dasharray="5 4"/>`;
+   const st={};P.forEach((r,i)=>{const k=Math.round(X(r[1])/9);st[k]=(st[k]||0)+1;const last=i===P.length-1;s+=`<circle cx="${X(r[1])}" cy="${y0-9-(st[k]-1)*17}" r="${last?9:7}" fill="${last?'var(--acc)':'var(--teal)'}" opacity="${last?1:.7}"/>`});$('#nssvg').innerHTML=s;
+   if(!P.length){$('#nsk').innerHTML='';note($('#nsmsg'),'',L('Press “Draw a new split”.','กด “สุ่มแบ่งใหม่”'));return}
+   const l=P[P.length-1],a=P.map(r=>r[1]),mn=Math.min(...a),mx=Math.max(...a),c=P.map(r=>r[2]);
+   $('#nsk').innerHTML=kpi([[`random_state = ${n-1}`,f(l[1],3),'acc'],[L('failures in validation','ตัวที่เสียใน validation'),l[0]],[L('failures caught','จับตัวที่เสียได้'),f(l[2]),'bad']]);
+   note($('#nsmsg'),n<3?'':'warn',n<3?L('One number. Is it lucky or unlucky? You cannot tell yet: draw more.','ได้มาหนึ่งค่า โชคดีหรือโชคร้าย? ยังบอกไม่ได้ ลองสุ่มเพิ่ม'):L(`After ${n} splits: accuracy <b>${f(mn,3)} to ${f(mx,3)}</b>, failures caught <b>${f(Math.min(...c))} to ${f(Math.max(...c))}</b>. Mean accuracy ${f(a.reduce((x,y)=>x+y,0)/n,3)}. The model never changed.`,`หลังแบ่ง ${n} ครั้ง: accuracy <b>${f(mn,3)} ถึง ${f(mx,3)}</b> จับตัวที่เสียได้ <b>${f(Math.min(...c))} ถึง ${f(Math.max(...c))}</b> accuracy เฉลี่ย ${f(a.reduce((x,y)=>x+y,0)/n,3)} โดยโมเดลไม่เคยเปลี่ยน`)+(n===pool().length?' '+L('That is every split computed for this page.','ครบทุกการแบ่งที่คำนวณไว้ในหน้านี้แล้ว'):''));});
+  $('#nsGo').onclick=()=>{n=Math.min(pool().length,n+1);draw()};$('#nsTen').onclick=()=>{n=Math.min(pool().length,n+10);draw()};$('#nsClr').onclick=()=>{n=0;draw()};onSeg('#nsSeg',d=>{mode=d.s;n=Math.min(n,pool().length);draw()})}
+ /* k-fold */
+ {let r=0;const draw=()=>{const n=+$('#kfN').value,k=+$('#kfK').value,S=D.cv[`${k}|${n}`],F=D.folds[n];
+   $('#kfgrid').innerHTML=S.map((v,i)=>`<div class="frow${i<r?'':' off'}"><span>${L('Round','รอบ')} ${i+1}</span><div>${S.map((_,j)=>`<i class="${i<r?(i===j?'v':'t'):''}">${n<=5&&i<r?(i===j?L('validate','วัดผล'):L('train','เทรน')):''}</i>`).join('')}</div><b>${i<r?f(v,3):'·'}</b></div>`).join('');
+   const d=S.slice(0,r),mean=d.reduce((a,b)=>a+b,0)/(r||1),sd=Math.sqrt(d.reduce((a,b)=>a+(b-mean)**2,0)/(r||1)),done=r===n;
+   $('#kfk').innerHTML=kpi([[L('train / validate','เทรน / วัดผล'),`${F[0][0]} / ${F[0][1]}`],[L('rounds done','รอบที่ทำแล้ว'),`${r} / ${n}`],[done?'CV accuracy (mean ± std)':L('mean so far','ค่าเฉลี่ยตอนนี้'),r?done?`${f(mean,3)} ± ${f(sd,3)}`:f(mean,3):'·','acc']]);
+   note($('#kfmsg'),done?'good':'',r===0?L('Press “Next round”. Watch which fold validates.','กด “รอบถัดไป” แล้วดูว่า fold ไหนใช้วัดผล'):done?L(`Every robot validated once and trained ${n-1} times. Report <b>${f(mean,3)} ± ${f(sd,3)}</b>, not one lucky number.`+(n===10?' With 10 folds each validation fold has only 120 robots, so single scores jump more.':''),`หุ่นยนต์ทุกตัวใช้วัดผลหนึ่งครั้ง และใช้เทรน ${n-1} ครั้ง รายงาน <b>${f(mean,3)} ± ${f(sd,3)}</b> ไม่ใช่ตัวเลขที่โชคดีเพียงค่าเดียว`+(n===10?' เมื่อใช้ 10 fold แต่ละ fold มีแค่ 120 ตัว คะแนนแต่ละรอบจึงแกว่งมากขึ้น':'')):L(`Round ${r}: a fresh model trains on ${F[r-1][0]} robots and is scored on the ${F[r-1][1]} it never saw.`,`รอบ ${r}: โมเดลใหม่เทรนด้วยหุ่นยนต์ ${F[r-1][0]} ตัว แล้ววัดผลกับ ${F[r-1][1]} ตัวที่ไม่เคยเห็น`))};
+  $('#kfGo').onclick=()=>{const n=+$('#kfN').value;r=r>=n?1:r+1;draw()};$('#kfAll').onclick=()=>{r=+$('#kfN').value;draw()};$('#kfClr').onclick=()=>{r=0;draw()};$('#kfN').onchange=()=>{r=0;draw()};$('#kfK').onchange=draw;redraws.push(draw);draw()}
+ /* stratified */
+ {let mode='plain',i=0;const draw=chart($('#stsvg'),(W,H)=>{const S=D.spl[mode],v=S[i%S.length],m={l:34,r:10,t:18,b:26},Y=t=>H-m.b-t/50*(H-m.t-m.b),bw=(W-m.l-m.r)/5;let s='';[0,10,20,30,40,50].forEach(t=>s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`);
+   v.forEach((x,j)=>{const off=Math.abs(x-32.8)>4;s+=`<rect x="${m.l+j*bw+bw*.18}" y="${Y(x)}" width="${bw*.64}" height="${Y(0)-Y(x)}" rx="4" fill="${off?'var(--acc)':'var(--teal)'}"/><text x="${m.l+(j+.5)*bw}" y="${Y(0)-10}" text-anchor="middle" style="fill:var(--bg);font-weight:700;font-size:15px">${x}</text><text x="${m.l+(j+.5)*bw}" y="${H-8}" text-anchor="middle">Fold ${j+1}</text>`});
+   s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(32.8)}" y2="${Y(32.8)}" stroke="var(--ink)" stroke-dasharray="5 4"/>`;$('#stsvg').innerHTML=s;const a=Math.min(...v),b=Math.max(...v);
+   $('#stGo').disabled=mode==='plain';$('#stk').innerHTML=kpi([[L('fewest','น้อยที่สุด'),a],[L('most','มากที่สุด'),b],[L('ideal','ค่าที่ควรเป็น'),'32.8']]);
+   note($('#stmsg'),mode==='strat'?'good':'warn',mode==='strat'?L('32 or 33 failures in every fold, however you shuffle. Every round is an equally hard exam. For classifiers, <code>cv=5</code> already stratifies.','ทุก fold มีตัวที่เสีย 32 หรือ 33 ตัว ไม่ว่าจะสลับอย่างไร ทุกรอบจึงเป็นข้อสอบที่ยากเท่ากัน สำหรับ classifier การใส่ <code>cv=5</code> จะ stratify ให้อยู่แล้ว'):L(`Folds hold ${a} to ${b} failures, so recall is measured on a different mix each round.`,`แต่ละ fold มีตัวที่เสีย ${a} ถึง ${b} ตัว recall จึงถูกวัดกับสัดส่วนที่ต่างกันในแต่ละรอบ`)+(mode==='plain'?' '+L('Without shuffling the folds simply follow the row order.','ถ้าไม่สลับ fold จะเรียงตามลำดับแถว'):''))});
+  onSeg('#stSeg',d=>{mode=d.s;i=0;draw()});$('#stGo').onclick=()=>{i++;draw()}}
+ /* choose k */
+ {let m='accuracy',k=5;const K=Array.from({length:16},(_,i)=>2*i+1),C={accuracy:'var(--teal)',recall:'var(--bad)',f1:'var(--acc)'},NM={accuracy:'accuracy',recall:'recall',f1:'F1'};
+  const draw=chart($('#tusvg'),(W,H)=>{const best=D.gridk[m][0],i=K.indexOf(k);$('#tukv').textContent=k;lineChart($('#tusvg'),W,H,{x:K,xd:[0,32],yd:[0,1],yt:[0,.2,.4,.6,.8,1],xt:K,xl:'k (n_neighbors)',base,hx:k,series:Object.keys(C).map(s=>({y:D.kt[s],c:C[s],dots:s===m}))});
+   $('#tukpi').innerHTML=kpi([['CV accuracy',f(D.kt.accuracy[i],3)],['CV recall',f(D.kt.recall[i],3),'bad'],['CV F1',f(D.kt.f1[i],3),'acc']]);
+   $('#tucode').textContent=`"${m}"`;$('#tures').innerHTML=`# {"classify__n_neighbors": <b>${best}</b>}`;
+   note($('#tumsg'),k===best?'good':'',k===best?L(`<b>k = ${k} is best for ${NM[m]}</b> (${f(D.kt[m][i],3)}). `,`<b>k = ${k} ดีที่สุดสำหรับ ${NM[m]}</b> (${f(D.kt[m][i],3)}) `)+(m==='accuracy'?L('But look at recall there: many neighbours let the OK majority win the vote. Now switch the metric.','แต่ดู recall ที่จุดนั้น: เพื่อนบ้านจำนวนมากทำให้ OK ชนะการโหวต ลองเปลี่ยน metric'):L('A different metric, a different k. The metric decides the answer.','metric ต่างกัน ได้ k ต่างกัน metric เป็นตัวตัดสินคำตอบ')):L(`${NM[m]} at k = ${k} is ${f(D.kt[m][i],3)}. A better k exists: find it.`,`${NM[m]} ที่ k = ${k} คือ ${f(D.kt[m][i],3)} ยังมี k ที่ดีกว่านี้ ลองหาดู`))});
+  onSeg('#tuSeg',d=>{m=d.m;draw()});onIn('#tuk',e=>{k=+e.target.value;draw()})}
+ /* threshold */
+ {const TH=D.thr,X=TH.map(r=>r[0]),MM=TH.map(r=>met(...r.slice(1)));const draw=chart($('#tdsvg'),(W,H)=>{const t=+$('#td').value,i=X.findIndex(x=>Math.abs(x-t)<.01),[,tp,fp,fn,tn]=TH[i],[,p,r]=MM[i];$('#tdv').textContent=f(t);$('#tdcode').textContent=+f(t);
+   lineChart($('#tdsvg'),W,H,{x:X,xd:[0,1],yd:[0,1],yt:[0,.2,.4,.6,.8,1],xt:[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1],xl:L('threshold on P(FAIL)','threshold ของ P(FAIL)'),hx:X[i],series:[{y:MM.map(v=>v[1]),c:'var(--teal)',dots:1},{y:MM.map(v=>v[2]),c:'var(--bad)',dots:1},{y:MM.map(v=>v[3]),c:'var(--acc)'}]});
+   $('#tdcm').innerHTML=cmHTML([tn,fp,fn,tp]);const good=r>=.7,win=good&&!MM.slice(i+1).some(v=>v[2]>=.7);
+   note($('#tdmsg'),win?'good':good?'':'warn',`precision <b>${f(p,3)}</b> · recall <b>${f(r,3)}</b> · F1 <b>${f(MM[i][3],3)}</b><br>`+(win?L(`<b>Mission complete.</b> ${tp} of 164 failures caught. This is the highest threshold with recall ≥ 0.70, so it raises the fewest false alarms (${fp}).`,`<b>ภารกิจสำเร็จ</b> จับได้ ${tp} จาก 164 ตัว นี่คือ threshold สูงสุดที่ recall ≥ 0.70 จึงเตือนผิดน้อยที่สุด (${fp})`):good?L(`Recall is high enough, but ${fp} false alarms. Can you raise the threshold a little?`,`recall ถึงเป้าแล้ว แต่เตือนผิด ${fp} ครั้ง เพิ่ม threshold ได้อีกเล็กน้อยไหม?`):L(`Only ${f(r*100,0)} % of failures caught. Lower the threshold: more alarms, recall ↑, precision ↓.`,`จับตัวที่เสียได้แค่ ${f(r*100,0)} % ลองลด threshold: เตือนมากขึ้น recall ↑ precision ↓`)))});onIn('#td',draw)}
+ /* learning curve */
+ {let m='tree1',g=null;const ANS={tree1:0,treeNone:1,tree4:2,knn1:1,knn15:2},G=[tx('Underfitting','Underfitting'),tx('Overfitting','Overfitting'),tx('Good fit','Good fit')];
+  const WHY={tree1:tx('Training and validation meet at about the baseline (0.86). One question is too simple; more robots will not help.','training กับ validation มาบรรจบกันแถว baseline (0.86) คำถามเดียวง่ายเกินไป เพิ่มหุ่นยนต์ก็ไม่ช่วย'),treeNone:tx('Training is 1.000 at every size, validation only 0.84: it memorises. More data or a simpler tree would help.','training เป็น 1.000 ทุกขนาด แต่ validation แค่ 0.84: โมเดลจำข้อมูล ข้อมูลเพิ่มหรือต้นไม้ที่ง่ายขึ้นจะช่วยได้'),tree4:tx('The gap closes to about 0.04 at the best validation score of these trees (0.878).','ช่องว่างแคบลงเหลือราว 0.04 ที่ validation ดีที่สุดในต้นไม้กลุ่มนี้ (0.878)'),knn1:tx('Each robot is its own nearest neighbour, so training is 1.000 while validation stays below the baseline.','หุ่นยนต์แต่ละตัวเป็นเพื่อนบ้านของตัวเอง training จึงเป็น 1.000 แต่ validation ต่ำกว่า baseline'),knn15:tx('Small gap and the best CV accuracy of all k. But accuracy is not everything: its recall is only 0.19.','ช่องว่างแคบและ CV accuracy ดีที่สุดในทุก k แต่ accuracy ไม่ใช่ทุกอย่าง: recall แค่ 0.19')};
+  const draw=chart($('#lcsvg'),(W,H)=>{const d=D.lc[m+'|accuracy'],i=+$('#lcn').value,c=a=>a.slice(0,i+1);$('#lcnv').textContent=d.n[i];
+   lineChart($('#lcsvg'),W,H,{x:d.n,xd:[60,1000],yd:[.76,1.01],yt:[.8,.85,.9,.95,1],yf:v=>v.toFixed(2),xt:[100,200,300,400,500,600,700,800,900],xl:L('training robots','หุ่นยนต์ที่ใช้เทรน'),base,hx:d.n[i],series:[{y:c(d.tr),c:'var(--mut)',dots:1},{y:c(d.va),c:'var(--teal)',dots:1}]});
+   $('#lck').innerHTML=kpi([['training',f(d.tr[i],3)],['validation',f(d.va[i],3)],[L('gap','ช่องว่าง'),f(d.tr[i]-d.va[i],3),'bad']]);
+   $('#lcg').innerHTML=G.map((x,j)=>`<button class="chip${g===j?' sel':''}" data-j="${j}">${T(x)}</button>`).join('');
+   note($('#lcmsg'),g==null?'':g===ANS[m]?'good':'bad',g==null?L('Look at two things: how high the lines are, and how far apart.','ดูสองอย่าง: เส้นอยู่สูงแค่ไหน และห่างกันแค่ไหน'):g===ANS[m]?L('<b>Correct.</b> ','<b>ถูกต้อง</b> ')+T(WHY[m]):L('Not quite. A big gap means overfitting. Two low lines close together mean underfitting.','ยังไม่ใช่ ช่องว่างกว้าง = overfitting เส้นต่ำสองเส้นใกล้กัน = underfitting'))});
+  onSeg('#lcSeg',d=>{m=d.m;g=null;draw()});onIn('#lcn',draw);$('#lcg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){g=+b.dataset.j;draw()}})}
+}).catch(e=>{console.error(e);$$('#nsmsg,#kfmsg,#stmsg,#tumsg,#tdmsg,#lcmsg').forEach(el=>note(el,'bad',L('Could not load the data. Reload the page.','โหลดข้อมูลไม่ได้ กรุณาโหลดหน้าใหม่')))});
+
+/* ---------- quiz ---------- */
+const QZ=[
+ [tx('The same kNN scores 0.850 on one 75 / 25 split and 0.893 on another. What changed?','kNN ตัวเดียวกันได้ 0.850 จากการแบ่ง 75 / 25 ครั้งหนึ่ง และ 0.893 จากอีกครั้ง อะไรเปลี่ยน?'),[tx('The model improved','โมเดลดีขึ้น'),tx('Only which robots landed in the validation set','แค่หุ่นยนต์ตัวไหนไปอยู่ในชุด validation'),tx('The value of k','ค่า k'),tx('The test set','ชุดทดสอบ')],1,tx('One split is noisy. Repeat and average: cross-validation.','การแบ่งครั้งเดียวแกว่ง ให้ทำซ้ำแล้วเฉลี่ย: cross-validation')],
+ [tx('5-fold CV on 1,000 robots. How many robots train each model?','5-fold CV บนหุ่นยนต์ 1,000 ตัว แต่ละโมเดลเทรนด้วยกี่ตัว?'),[tx('200','200'),tx('500','500'),tx('800','800'),tx('1,000','1,000')],2,tx('Four folds of 200 train, one fold of 200 validates.','เทรนด้วย 4 fold fold ละ 200 ตัว และวัดผลด้วย 1 fold')],
+ [tx('Why use StratifiedKFold for RoboFleet?','ทำไมใช้ StratifiedKFold กับ RoboFleet?'),[tx('It trains faster','เทรนเร็วขึ้น'),tx('Every fold keeps the 13.7 % failure ratio','ทุก fold รักษาสัดส่วนตัวที่เสีย 13.7 %'),tx('It uses the test set','ใช้ชุดทดสอบ'),tx('It scales the data','สเกลข้อมูล')],1,tx('Plain KFold gave 27 to 38 failures per fold; stratified gives 32 or 33.','KFold ธรรมดาได้ 27 ถึง 38 ตัวต่อ fold ส่วน stratified ได้ 32 หรือ 33')],
+ [tx('Why pass the whole Pipeline to cross_val_score?','ทำไมต้องส่งทั้ง Pipeline ให้ cross_val_score?'),[tx('So the scaler is re-fitted in every fold: no leakage','เพื่อให้ scaler ถูก fit ใหม่ทุก fold: ไม่มี leakage'),tx('To make the code shorter','ให้โค้ดสั้นลง'),tx('CV needs a tree','CV ต้องใช้ต้นไม้'),tx('To draw a plot','เพื่อวาดกราฟ')],0,tx('Statistics from the validation fold must never reach the preprocessor.','ค่าสถิติจาก fold ที่ใช้วัดผลต้องไม่ไปถึง preprocessor')],
+ [tx('The model says OK. The robot breaks down that night. This is a…','โมเดลตอบ OK แต่หุ่นยนต์เสียคืนนั้น นี่คือ…'),[tx('true negative','true negative'),tx('false positive','false positive'),tx('false negative','false negative'),tx('true positive','true positive')],2,tx('It said negative (OK) and was wrong: a missed failure.','ตอบ negative (OK) และตอบผิด: พลาดตัวที่เสีย')],
+ [tx('TP = 8, FP = 2, FN = 12. Precision =','TP = 8, FP = 2, FN = 12 precision ='),[tx('0.40','0.40'),tx('0.53','0.53'),tx('0.80','0.80'),tx('0.36','0.36')],2,tx('8 / (8 + 2) = 0.80.','8 / (8 + 2) = 0.80')],
+ [tx('Same numbers: TP = 8, FP = 2, FN = 12. Recall =','ตัวเลขเดิม: TP = 8, FP = 2, FN = 12 recall ='),[tx('0.40','0.40'),tx('0.53','0.53'),tx('0.80','0.80'),tx('0.67','0.67')],0,tx('8 / (8 + 12) = 0.40. F1 is 0.533.','8 / (8 + 12) = 0.40 ส่วน F1 เท่ากับ 0.533')],
+ [tx('Precision 1.00, recall 0.02. Which score exposes the problem?','precision 1.00, recall 0.02 คะแนนไหนเปิดเผยปัญหา?'),[tx('Their normal average, 0.51','ค่าเฉลี่ยปกติ 0.51'),tx('F1, 0.04','F1 ที่ 0.04'),tx('Precision','precision'),tx('None','ไม่มี')],1,tx('The harmonic mean is pulled toward the lower value.','harmonic mean ถูกดึงเข้าหาค่าที่ต่ำกว่า')],
+ [tx('You lower the threshold from 0.5 to 0.2. What usually happens?','ลด threshold จาก 0.5 เป็น 0.2 มักเกิดอะไรขึ้น?'),[tx('Recall ↑, precision ↓','recall ↑ precision ↓'),tx('Recall ↓, precision ↑','recall ↓ precision ↑'),tx('Both ↑','เพิ่มทั้งคู่'),tx('The model re-trains','โมเดลเทรนใหม่')],0,tx('More alarms catch more failures but include more false ones. No re-training is needed.','เตือนมากขึ้นจึงจับได้มากขึ้น แต่เตือนผิดมากขึ้นด้วย ไม่ต้องเทรนใหม่')],
+ [tx('Which data do you use to choose the threshold?','ใช้ข้อมูลส่วนไหนเลือก threshold?'),[tx('The test set','ชุดทดสอบ'),tx('CV predictions on the training set','ผลทำนายจาก CV บนชุดเทรน'),tx('Training accuracy','accuracy ชุดเทรน'),tx('Any of them','ส่วนไหนก็ได้')],1,tx('It is a hyperparameter like any other. The test set is opened once, at the end.','threshold เป็น hyperparameter เหมือนตัวอื่น ชุดทดสอบเปิดครั้งเดียวตอนจบ')],
+ [tx('Learning curve: training 0.99, validation 0.80, and the gap shrinks as data grows. What helps?','learning curve: training 0.99, validation 0.80 และช่องว่างแคบลงเมื่อข้อมูลเพิ่ม อะไรช่วยได้?'),[tx('A deeper tree','ต้นไม้ที่ลึกขึ้น'),tx('More data or a simpler model','ข้อมูลเพิ่ม หรือโมเดลที่ง่ายขึ้น'),tx('Fewer robots','ลดหุ่นยนต์'),tx('A higher threshold','เพิ่ม threshold')],1,tx('A big gap is high variance: overfitting.','ช่องว่างกว้างคือ high variance: overfitting')],
+ [tx('Both curves are flat, close together and low. Will more data help?','ทั้งสองเส้นราบ ใกล้กัน และต่ำ ข้อมูลเพิ่มจะช่วยไหม?'),[tx('Yes, always','ช่วยเสมอ'),tx('No: the model is too simple','ไม่ช่วย: โมเดลง่ายเกินไป'),tx('Only with 10 folds','ช่วยเมื่อใช้ 10 fold'),tx('Only for kNN','ช่วยเฉพาะ kNN')],1,tx('High bias: use a more complex model or better features.','high bias: ใช้โมเดลที่ซับซ้อนขึ้นหรือฟีเจอร์ที่ดีขึ้น')]];
+let qa={};
+function qzDraw(){$('#qz').innerHTML=QZ.map((q,i)=>`<div class="card q"><b>${i+1}. ${esc(T(q[0]))}</b><div class="opts">${q[1].map((o,j)=>`<button data-q="${i}" data-o="${j}" class="${qa[i]!=null?(j===q[2]?'right':j===qa[i]?'wrong':''):''}" ${qa[i]!=null?'disabled':''}>${esc(T(o))}</button>`).join('')}</div>${qa[i]!=null?`<p class="why">${qa[i]===q[2]?L('Correct. ','ถูกต้อง '):L('Not quite. ','ยังไม่ใช่ ')}${esc(T(q[3]))}</p>`:''}</div>`).join('');
+ const sc=Object.entries(qa).filter(([i,a])=>QZ[i][2]===a).length;$('#qzScore').textContent=`${sc} / ${QZ.length}`;$('#qzDone').textContent=Object.keys(qa).length}
+$('#qz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;qa[b.dataset.q]=+b.dataset.o;const y=scrollY;qzDraw();scrollTo(0,y)});
+$('#qzReset').onclick=()=>{qa={};qzDraw()};redraws.push(qzDraw);
+
+setLang(LANG);show();
+}
+</script>
+<script src="codelab.js"></script>
+<script src="../analytics.js"></script>
+</body>
+</html>
